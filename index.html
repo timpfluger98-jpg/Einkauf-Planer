@@ -151,6 +151,10 @@ main.wrap{padding-top:14px;padding-bottom:calc(var(--navh) + env(safe-area-inset
 .sh-top{position:sticky;top:-10px;background:var(--bg);z-index:1;padding:4px 0 6px}
 .dt h3{font-size:16px;margin:14px 0 4px}.dt ul,.dt ol{margin:4px 0;padding-left:20px}.dt li{margin:4px 0}
 .cta{position:sticky;bottom:-16px;background:var(--bg);padding:10px 0 6px;display:flex;gap:8px}.cta button{flex:1}
+.slh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.slotw{margin-bottom:10px}.slotw .slh{padding:0 2px 6px}.slotw .k{font-size:13px;color:var(--mute);font-weight:600}.slotw .big{margin-bottom:0;min-height:64px;align-content:center}
+.pp{display:flex;align-items:center;gap:2px;background:var(--soft);border-radius:22px;padding:2px}.pp b{font-size:13px;min-width:70px;text-align:center;white-space:nowrap}
+.pp button{min-height:36px;width:36px;padding:0;border-radius:50%;border:0;background:var(--bg);font-size:20px;line-height:1;color:var(--grn);font-weight:700}
 .opt.cur{border-color:var(--grn);background:var(--soft)}
 .toast{position:fixed;left:50%;bottom:calc(var(--navh) + env(safe-area-inset-bottom) + 14px);transform:translate(-50%,160px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;transition:transform .25s;max-width:90vw;z-index:9;font-size:15px}
 .toast.on{transform:translate(-50%,0)}
@@ -533,8 +537,10 @@ const MEALS=[['f','Frühstück','f'],['m','Mittag','m'],['a','Abend','m'],['d','
 if(!S.on){S.on={};for(let d=0;d<7;d++){if(d<S.bfs)S.on[d+'-f']=1;if(S.mains>7&&d<S.mains-7)S.on[d+'-m']=1;if(d<S.mains)S.on[d+'-a']=1;if(d<(S.des||0))S.on[d+'-d']=1}}
 function slots(){const a=[];for(let d=0;d<7;d++)MEALS.forEach(([c,k,t])=>{if(S.on[d+'-'+c])a.push({key:d+'-'+c,d,k,t})});return a}
 const cntT=t=>slots().filter(s=>s.t===t).length;
-const active=()=>slots().filter(s=>S.plan[s.key]).map(s=>S.plan[s.key]);
-function shop(rids){const need={};rids.forEach(id=>RG[id].ing.forEach(l=>{const g=l[3];if(g)need[g]=(need[g]||0)+(l[4]??l[1])*S.persons}));const items=[],home=[];let total=0;for(const id in need){const g=IG[id];if(S.pantry[id]){home.push(g.n);continue}const packs=Math.max(1,Math.ceil(need[id]/g.p-1e-9)),c=packs*price(id);total+=c;items.push({g,need:need[id],packs,cost:c,rest:packs*g.p-need[id]})}return{items,total,home}}
+if(!S.onv2){for(const k in S.on)S.on[k]=S.persons;S.onv2=1}
+const np=k=>Math.max(1,+S.on[k]||S.persons);
+const active=()=>slots().filter(s=>S.plan[s.key]).map(s=>[S.plan[s.key],np(s.key)]);
+function shop(rids){const need={};rids.forEach(([id,n])=>RG[id].ing.forEach(l=>{const g=l[3];if(g)need[g]=(need[g]||0)+(l[4]??l[1])*n}));const items=[],home=[];let total=0;for(const id in need){const g=IG[id];if(S.pantry[id]){home.push(g.n);continue}const packs=Math.max(1,Math.ceil(need[id]/g.p-1e-9)),c=packs*price(id);total+=c;items.push({g,need:need[id],packs,cost:c,rest:packs*g.p-need[id]})}return{items,total,home}}
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
 const meta=r=>`${r.k} kcal · ${r.p} g Protein${r.est?' (berechnet)':''} · CHF ${chf(cost(r))}/Portion`;
 function body(r){return`<div class="body"><b>Zutaten für ${S.persons} ${S.persons>1?'Personen':'Person'}</b><ul>${r.ing.map(l=>`<li>${disp(l[1]*S.persons,l[2])} ${l[0]}${l[3]&&S.pantry[l[3]]?' <small>(zuhause)</small>':''}</li>`).join('')}</ul><b>Zubereitung · ${r.min>=60?Math.floor(r.min/60)+' Std. '+(r.min%60?r.min%60+' Min.':''):r.min+' Min.'}</b><ol>${r.st.map(x=>`<li>${x}</li>`).join('')}</ol><small>Kurzfassung. Ausführliches Rezept mit Bildern:</small><br><a class="src" href="${r.u}" target="_blank" rel="noopener">Originalrezept auf ${r.s} ↗</a></div>`}
@@ -553,17 +559,18 @@ if(S.day==null)S.day=(new Date().getDay()+6)%7;
 const SORTS=[['fit','Passt ins Budget'],['p','Meiste Protein'],['c','Günstigste'],['k','Wenigste kcal'],['t','Schnellste']];
 const hchips=(t,extra)=>{const G=groupsFor(t);return G.length?`<div class="hs">${G.map((g,i)=>(i?'<span class="sep"></span>':'')+g.map(([v,l])=>`<button class="chip" data-act="like" data-v="${v}"${extra||''} aria-pressed="${S.like.includes(v)}">${l}</button>`).join('')).join('')}</div>`:''};
 function vPlan(){
-  const sl=slots(),rids=active(),sh=shop(rids);let k=0,p=0;rids.forEach(id=>{k+=RG[id].k;p+=RG[id].p});
+  const sl=slots(),rids=active(),sh=shop(rids);let k=0,p=0;rids.forEach(([id])=>{k+=RG[id].k;p+=RG[id].p});
   if(!sl.length)return`<div class="card2"><b style="font-size:18px">Willkommen beim Wochenkorb</b><p>Wähle zuerst, an welchen Tagen du welche Mahlzeiten planen willst.</p><button class="go" style="width:100%" data-act="settings">Mahlzeiten festlegen</button></div>`;
   const over=sh.total>S.budget,dd=S.day,ds=sl.filter(s=>s.d===dd);
   let h=`<div class="days" role="tablist">${DAYS.map((n,d)=>{const x=sl.filter(s=>s.d===d);return`<button class="dbtn" role="tab" data-act="day" data-i="${d}" aria-selected="${d===dd}"><span>${n.slice(0,2)}</span><i>${x.map(s=>`<b class="${S.plan[s.key]?'on':''}"></b>`).join('')}</i></button>`}).join('')}</div>
   <div class="mini"><span class="${over?'bad':''}">Rest <b>CHF ${chf(S.budget-sh.total)}</b></span><span>Ø <b>${Math.round(p/7)} g</b> Protein/Tag</span><span>Ø <b>${Math.round(k/7)}</b> kcal/Tag</span><span>${rids.length}/${sl.length} gewählt</span></div>
   <div class="dayh"><h2>${DAYS[dd]}</h2></div>`;
   if(!ds.length)h+=`<p class="empty">Für ${DAYS[dd]} ist nichts geplant.<br><button class="lnk" data-act="settings">Mahlzeiten ändern</button></p>`;
-  h+=ds.map(s=>{const id=S.plan[s.key];if(!id)return`<button class="big" data-act="pick" data-k="${s.key}"><span class="k" style="font-size:13px;color:var(--mute)">${s.k}</span><b>+ ${s.t==='d'?'Dessert':'Rezept'} wählen</b></button>`;const r=RG[id];
-    return`<div class="card2"><span class="k">${s.k}</span><button class="nm" data-act="view" data-id="${id}">${r.n}</button><span class="m">${meta(r)}</span><div class="row2"><button data-act="view" data-id="${id}">Rezept</button><button data-act="pick" data-k="${s.key}">Tauschen</button><button data-act="rm" data-k="${s.key}" aria-label="Entfernen">Entfernen</button></div></div>`}).join('');
+  h+=ds.map(s=>{const id=S.plan[s.key];const pp=`<span class="pp"><button data-act="pp" data-k="${s.key}" data-v="-1" aria-label="Eine Person weniger">−</button><b>${np(s.key)} ${np(s.key)>1?'Personen':'Person'}</b><button data-act="pp" data-k="${s.key}" data-v="1" aria-label="Eine Person mehr">+</button></span>`;
+    if(!id)return`<div class="slotw"><div class="slh"><span class="k">${s.k}</span>${pp}</div><button class="big" data-act="pick" data-k="${s.key}"><b>+ ${s.t==='d'?'Dessert':'Rezept'} wählen</b></button></div>`;const r=RG[id];
+    return`<div class="card2"><div class="slh"><span class="k">${s.k}</span>${pp}</div><button class="nm" data-act="view" data-id="${id}">${r.n}</button><span class="m">${meta(r)}</span><div class="row2"><button data-act="view" data-id="${id}">Rezept</button><button data-act="pick" data-k="${s.key}">Tauschen</button><button data-act="rm" data-k="${s.key}" aria-label="Entfernen">Entfernen</button></div></div>`}).join('');
   h+=`<div class="nav2"><button data-act="day" data-i="${(dd+6)%7}">‹ ${DAYS[(dd+6)%7]}</button><button data-act="day" data-i="${(dd+1)%7}">${DAYS[(dd+1)%7]} ›</button></div>`;
-  h+=`<div class="ov"><h3>Woche im Überblick</h3>${DAYS.map((n,d)=>{const x=sl.filter(s=>s.d===d);if(!x.length)return'';return`<button data-act="day" data-i="${d}"><b>${n.slice(0,2)}</b><span>${x.map(s=>`<small>${s.k}: ${S.plan[s.key]?RG[S.plan[s.key]].n:'<i style="color:var(--mute)">noch offen</i>'}</small>`).join('')}</span></button>`}).join('')}</div>`;
+  h+=`<div class="ov"><h3>Woche im Überblick</h3>${DAYS.map((n,d)=>{const x=sl.filter(s=>s.d===d);if(!x.length)return'';return`<button data-act="day" data-i="${d}"><b>${n.slice(0,2)}</b><span>${x.map(s=>`<small>${s.k} (${np(s.key)}): ${S.plan[s.key]?RG[S.plan[s.key]].n:'<i style="color:var(--mute)">noch offen</i>'}</small>`).join('')}</span></button>`}).join('')}</div>`;
   if(over)h+=`<div class="warn" style="margin-top:14px">Der Plan liegt CHF ${chf(sh.total-S.budget)} über deinem Budget.</div>`;
   h+=`<div class="row" style="margin-top:14px"><button data-act="newweek">Neue Woche</button><button class="go" data-tab="list">Einkaufsliste</button></div>`;
   return h;
@@ -573,11 +580,11 @@ function settingsSheet(){
   $('shT').textContent='Einstellungen';
   $('shB').innerHTML=`<div class="ctl" style="margin-top:0">
     <label>Wochenbudget CHF<input type="number" min="5" step="5" data-set="budget" value="${S.budget}" inputmode="decimal"></label>
-    <label>Personen<select data-set="persons">${opt(S.persons,1,6)}</select></label>
+    <label>Standard-Personen<select data-set="persons">${opt(S.persons,1,8)}</select></label>
     <label style="grid-column:1/-1">Laden<select data-set="store">${Object.entries(STORES).map(([k,v])=>`<option value="${k}" ${k===S.store?'selected':''}>${v[0]}</option>`).join('')}</select></label></div>
-  <b style="display:block;margin-top:18px">Welche Mahlzeiten planst du?</b><small>Tippe die Felder an.</small>
+  <b style="display:block;margin-top:18px">Wer isst wann mit?</b><small>Feld antippen = Mahlzeit ein/aus. Die Zahl zeigt, für wie viele Personen gekocht wird. Ändern kannst du sie mit − / + direkt im Plan beim Tag.</small>
   <div class="grid" role="group" aria-label="Mahlzeiten pro Tag"><span></span>${DAYS.map(d=>`<span class="gh">${d.slice(0,2)}</span>`).join('')}
-  ${MEALS.map(([c,k])=>`<span class="gl">${k}</span>`+DAYS.map((dn,d)=>`<button class="gc" data-act="cell" data-k="${d}-${c}" aria-pressed="${!!S.on[d+'-'+c]}" aria-label="${k} ${dn}">${S.on[d+'-'+c]?'✓':''}</button>`).join('')).join('')}</div>
+  ${MEALS.map(([c,k])=>`<span class="gl">${k}</span>`+DAYS.map((dn,d)=>`<button class="gc" data-act="cell" data-k="${d}-${c}" aria-pressed="${!!S.on[d+'-'+c]}" aria-label="${k} ${dn}">${S.on[d+'-'+c]?np(d+'-'+c):''}</button>`).join('')).join('')}</div>
   <div class="hs" style="margin-top:12px"><button class="chip" data-act="preset" data-v="a">Jeden Abend</button><button class="chip" data-act="preset" data-v="ma">Mittag & Abend</button><button class="chip" data-act="preset" data-v="we">Abends + WE mittags</button><button class="chip" data-act="preset" data-v="0">Alle leeren</button></div>
   <p><small>${cntT('m')} Hauptmahlzeiten · ${cntT('f')} Frühstücke · ${cntT('d')} Desserts pro Woche. Preise und Vorrat änderst du im Tab Laden.</small></p>
   <div class="cta"><button class="go" data-act="close">Fertig</button></div>`;
@@ -585,21 +592,21 @@ function settingsSheet(){
 }
 function pickSheet(key){
   const s=slots().find(x=>x.key===key);if(!s)return;
-  const cur=S.plan[key],others=slots().filter(x=>x.key!==key&&S.plan[x.key]).map(x=>S.plan[x.key]),base=shop(others).total;
-  const pool=R.filter(r=>r.t===s.t),list=pool.filter(fit).map(r=>{const tot=shop(others.concat(r.id)).total;return{r,tot,ok:tot<=S.budget}});
+  const cur=S.plan[key],others=slots().filter(x=>x.key!==key&&S.plan[x.key]).map(x=>[S.plan[x.key],np(x.key)]),base=shop(others).total;
+  const pool=R.filter(r=>r.t===s.t),list=pool.filter(fit).map(r=>{const tot=shop(others.concat([[r.id,np(key)]])).total;return{r,tot,ok:tot<=S.budget}});
   const so={fit:(a,b)=>(b.ok-a.ok)||(b.r.p-a.r.p),p:(a,b)=>b.r.p-a.r.p,c:(a,b)=>a.tot-b.tot,t:(a,b)=>a.r.min-b.r.min,k:(a,b)=>a.r.k-b.r.k}[S.ps]||(()=>0);list.sort(so);
-  $('shT').textContent=`${DAYS[s.d]} · ${s.k}`;
+  $('shT').textContent=`${DAYS[s.d]} · ${s.k} · ${np(key)} P.`;
   $('shB').innerHTML=`<div class="sh-top">${hchips(s.t,` data-k="${key}"`)}
   <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><select class="sel" data-set="ps" data-k="${key}" aria-label="Sortieren">${SORTS.map(([v,l])=>`<option value="${v}" ${S.ps===v?'selected':''}>${l}</option>`).join('')}</select><small style="flex:1;text-align:right">${list.length} von ${pool.length}${S.like.length&&s.t!=='f'?' · <button class="lnk" data-act="likeclear" data-k="'+key+'">Filter weg</button>':''}</small></div></div>
   ${list.map(({r,tot,ok})=>`<button class="rc${r.id===cur?' cur':''}" data-act="view" data-id="${r.id}" data-k="${key}"><b>${r.n}</b><span class="m">${r.k} kcal · ${r.p} g Protein · ${r.min} Min.</span><span class="f ${ok?'ok':'no'}">${ok?'✓ Passt':'Über Budget'} · +CHF ${chf(tot-base)}${r.id===cur?' · gewählt':''}</span></button>`).join('')||'<p class="empty">Keine Rezepte für diese Auswahl.</p>'}`;
   openSheet();$('shB').scrollTop=0;
 }
 function detailSheet(id,key){
-  const r=RG[id],s=key&&slots().find(x=>x.key===key);
+  const r=RG[id],s=key&&slots().find(x=>x.key===key),n=s?np(key):S.persons;
   $('shT').textContent=r.n;
   $('shB').innerHTML=`<div class="dt"><div class="mini" style="margin:0"><span>${r.k} kcal</span><span>${r.p} g Protein${r.est?' (berechnet)':''}</span><span>CHF ${chf(cost(r))}/Portion</span><span>${r.min} Min.</span></div>
   <div style="margin-top:6px">${tagline(r)}<span class="tag">${r.s}</span></div>
-  <h3>Zutaten für ${S.persons} ${S.persons>1?'Personen':'Person'}</h3><ul>${r.ing.map(l=>`<li>${disp(l[1]*S.persons,l[2])} ${l[0]}${l[3]&&S.pantry[l[3]]?' <small>(zuhause)</small>':''}</li>`).join('')}</ul>
+  <h3>Zutaten für ${n} ${n>1?'Personen':'Person'}</h3><ul>${r.ing.map(l=>`<li>${disp(l[1]*n,l[2])} ${l[0]}${l[3]&&S.pantry[l[3]]?' <small>(zuhause)</small>':''}</li>`).join('')}</ul>
   <h3>Zubereitung</h3><ol>${r.st.map(x=>`<li>${x}</li>`).join('')}</ol>
   <small>Kurzfassung. Ausführliches Rezept mit Bildern:</small><br><a class="src" href="${r.u}" target="_blank" rel="noopener">Originalrezept auf ${r.s} ↗</a></div>
   <div class="cta">${s?`<button data-act="pick" data-k="${key}">‹ Zurück</button><button class="go" data-act="choose" data-k="${key}" data-id="${id}">Für ${DAYS[s.d].slice(0,2)} ${s.k} wählen</button>`:`<button class="go" data-act="plan" data-id="${id}">In Plan einsetzen</button>`}</div>`;
@@ -675,6 +682,7 @@ document.addEventListener('click',e=>{
   if(a==='close')closeSheet();
   else if(a==='pick')pickSheet(k);
   else if(a==='settings')settingsSheet();
+  else if(a==='pp'){S.on[k]=Math.min(12,Math.max(1,np(k)+(+v)));save();render()}
   else if(a==='day'){S.day=i;save();render();scrollTo(0,0)}
   else if(a==='view')detailSheet(t.dataset.id,k);
   
@@ -682,8 +690,8 @@ document.addEventListener('click',e=>{
   else if(a==='likeclear'){S.like=[];save();render();pickSheet(k)}
   else if(a==='choose'){S.plan[k]=t.dataset.id;save();closeSheet();render();toast(RG[t.dataset.id].n+' gewählt')}
   else if(a==='rm'){delete S.plan[k];save();render()}
-  else if(a==='cell'){if(S.on[k])delete S.on[k];else S.on[k]=1;save();render();settingsSheet()}
-  else if(a==='preset'){const keep=Object.keys(S.on).filter(x=>/-(f|d)$/.test(x));const on={};if(v!=='0')keep.forEach(x=>on[x]=1);for(let d=0;d<7;d++){if(v==='a'||v==='ma'||v==='we')on[d+'-a']=1;if(v==='ma'||(v==='we'&&d>4))on[d+'-m']=1}if(v==='0'){}S.on=on;save();render();settingsSheet()}
+  else if(a==='cell'){if(S.on[k])delete S.on[k];else S.on[k]=S.persons;save();render();settingsSheet()}
+  else if(a==='preset'){const keep=Object.keys(S.on).filter(x=>/-(f|d)$/.test(x));const on={};if(v!=='0')keep.forEach(x=>on[x]=S.on[x]);for(let d=0;d<7;d++){if(v==='a'||v==='ma'||v==='we')on[d+'-a']=S.on[d+'-a']||S.persons;if(v==='ma'||(v==='we'&&d>4))on[d+'-m']=S.on[d+'-m']||S.persons}if(v==='0'){}S.on=on;save();render();settingsSheet()}
   else if(a==='newweek'){$('shT').textContent='Neue Woche starten';$('shB').innerHTML=`<p style="margin-top:0">Was soll gelöscht werden? Budget, Laden, Preise und Vorrat bleiben gespeichert.</p><button class="opt" data-act="nw1"><b>Wochenplan &amp; Einkaufsliste</b><span class="m">Alle gewählten Rezepte und Häkchen. Die freie Liste bleibt.</span></button><button class="opt" data-act="nw2"><b>Alles inkl. freier Liste</b><span class="m">Wochenplan, Einkaufsliste und freie Liste werden geleert.</span></button><button class="opt" data-act="close"><b>Abbrechen</b></button>`;openSheet()}
   else if(a==='nw1'||a==='nw2'){S.plan={};S.checked={};if(a==='nw2')S.free=[];S.tab='plan';save();closeSheet();render();scrollTo(0,0);toast('Neue Woche – viel Spass beim Planen!')}
   else if(a==='clear'){S.plan={};S.checked={};save();render();toast('Plan geleert')}
@@ -703,7 +711,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
-  if(d.set){const k=d.set;if(k==='store'||k==='ps'||k==='rs')S[k]=t.value;else S[k]=Math.max(k==='persons'?1:0,parseFloat(t.value)||0);save();render();if(k==='ps')pickSheet(d.k);return}
+  if(d.set){const k=d.set;if(k==='store'||k==='ps'||k==='rs')S[k]=t.value;else S[k]=Math.max(k==='persons'?1:0,parseFloat(t.value)||0);if(k==='persons'){for(const x in S.on)S.on[x]=S.persons;settingsSheet()}save();render();if(k==='ps')pickSheet(d.k);return}
   if(d.chk){S.checked[d.chk]=t.checked;save();render();return}
   if(d.fchk!=null){S.free[+d.fchk].done=t.checked;save();render();return}
   if(d.price){const v=parseFloat(t.value);if(v>=0){(S.prices[d.price]=S.prices[d.price]||{})[S.store]=v;save();head()}return}
