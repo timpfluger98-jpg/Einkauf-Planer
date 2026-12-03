@@ -29,24 +29,25 @@ a{color:var(--grn)}
 </head>
 <body>
 <style>
-.top{background:var(--field);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 0 14px;position:sticky;top:0;z-index:5}
-.hd{display:flex;gap:12px;justify-content:space-between;align-items:baseline}
-.hd h1{font-size:24px}
+.top{background:var(--field);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 0 10px;position:sticky;top:0;z-index:5}
+.hd{display:flex;gap:10px;align-items:center}
+.hd h1{font-size:20px;flex:1}
 .fig{text-align:right;line-height:1.15}
-.fig b{font:700 24px/1 Outfit,sans-serif;white-space:nowrap}
-.fig span{display:block;font-size:13px;opacity:.85}
-.meter{height:8px;border-radius:6px;background:rgba(255,255,255,.22);margin-top:10px;overflow:hidden}
+.fig b{font:700 20px/1 Outfit,sans-serif;white-space:nowrap}
+.fig span{display:block;font-size:12px;opacity:.85}
+.gear{min-height:44px;width:44px;padding:0;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center}.gear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+.meter{height:6px;border-radius:6px;background:rgba(255,255,255,.22);margin-top:8px;overflow:hidden}
 .meter i{display:block;height:100%;width:0;background:#fff;border-radius:6px;transition:width .4s}
 .meter.over i{background:#ff8a70}
 </style>
 <header class="top">
   <div class="wrap">
-    <div class="hd"><h1>Wochenkorb</h1><div class="fig" id="fig"></div></div>
+    <div class="hd"><h1>Wochenkorb</h1><div class="fig" id="fig"></div><button class="gear" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     <div class="meter" id="meter"><i></i></div>
   </div>
 </header>
 <style>
-main.wrap{padding-top:18px;padding-bottom:calc(var(--navh) + env(safe-area-inset-bottom) + 90px)}
+main.wrap{padding-top:14px;padding-bottom:calc(var(--navh) + env(safe-area-inset-bottom) + 90px)}
 .card{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
 .card>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:32px;font-weight:600}
 .card>summary::-webkit-details-marker{display:none}
@@ -121,6 +122,35 @@ main.wrap{padding-top:18px;padding-bottom:calc(var(--navh) + env(safe-area-inset
 .opt{width:100%;text-align:left;display:grid;gap:2px;padding:12px 14px;margin-bottom:8px;min-height:64px;border-radius:14px}
 .opt .f{font-size:13px;font-weight:600}
 .opt .f.ok{color:var(--grn)}.opt .f.no{color:var(--tom)}
+.lnk{border:0;background:none;padding:0;min-height:0;color:var(--grn);text-decoration:underline;font-size:13px}
+.newwk{width:100%;margin:6px 0 14px;font-weight:600;border-color:var(--grn);color:var(--grn)}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(7,minmax(0,1fr));gap:4px;margin-top:10px;align-items:center}
+.gh{text-align:center;font-size:13px;font-weight:600;color:var(--mute)}.gl{font-size:13px;font-weight:500}
+.gc{min-height:42px;padding:0;border-radius:10px;font-weight:700;font-size:16px}.gc[aria-pressed=true]{background:var(--grn);color:var(--bg);border-color:var(--grn)}
+.hs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px -4px 0;padding:2px 4px 4px;-webkit-overflow-scrolling:touch}.hs::-webkit-scrollbar{display:none}.hs>*{flex:none}
+.sep{width:1px;background:var(--line);margin:4px 2px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:12px}
+.dbtn{min-height:56px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-weight:600;font-size:15px}
+.dbtn i{display:flex;gap:2px;font-style:normal;min-height:6px}.dbtn i b{width:6px;height:6px;border-radius:50%;background:var(--line)}.dbtn i b.on{background:var(--grn)}
+.dbtn[aria-selected=true]{background:var(--grn);color:var(--bg);border-color:var(--grn)}.dbtn[aria-selected=true] i b{background:rgba(255,255,255,.45)}.dbtn[aria-selected=true] i b.on{background:var(--bg)}
+.dayh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 10px}.dayh h2{font-size:24px}
+.mini{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.mini span{background:var(--soft);border-radius:20px;padding:5px 10px;font-size:13px;white-space:nowrap}
+.mini span.bad{background:light-dark(#fde9e4,#3a1d16)}
+.card2{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.card2 .k{font-size:13px;color:var(--grn);font-weight:600}
+.card2 .nm{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 0;min-height:0;font:600 17px/1.3 Inter,sans-serif}
+.card2 .row2{display:flex;gap:8px;margin-top:8px}.card2 .row2 button{flex:1;min-height:42px;font-size:14px}
+.big{width:100%;min-height:76px;border:2px dashed var(--line);border-radius:16px;background:transparent;text-align:left;padding:12px 14px;margin-bottom:10px;display:grid;gap:2px}.big b{color:var(--grn);font-size:17px}
+.nav2{display:flex;gap:8px;margin:4px 0 18px}.nav2 button{flex:1;font-size:14px}
+.ov h3{font-size:16px;margin:8px 0 2px}.ov button{display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:10px 2px;min-height:48px;align-items:start}
+.ov small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;background:var(--bg)}
+.rc b{display:block;font-size:16px;line-height:1.3}.rc .m{display:block;margin-top:2px}.rc .f{font-size:13px;font-weight:600;display:block;margin-top:2px}.f.ok{color:var(--grn)}.f.no{color:var(--tom)}
+.rc.cur{border-color:var(--grn);background:var(--soft)}
+.sel{min-height:40px;border:1px solid var(--line);border-radius:20px;padding:0 10px;background:var(--bg);font-size:15px}
+.sh-top{position:sticky;top:-10px;background:var(--bg);z-index:1;padding:4px 0 6px}
+.dt h3{font-size:16px;margin:14px 0 4px}.dt ul,.dt ol{margin:4px 0;padding-left:20px}.dt li{margin:4px 0}
+.cta{position:sticky;bottom:-16px;background:var(--bg);padding:10px 0 6px;display:flex;gap:8px}.cta button{flex:1}
 .opt.cur{border-color:var(--grn);background:var(--soft)}
 .toast{position:fixed;left:50%;bottom:calc(var(--navh) + env(safe-area-inset-bottom) + 14px);transform:translate(-50%,160px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;transition:transform .25s;max-width:90vw;z-index:9;font-size:15px}
 .toast.on{transform:translate(-50%,0)}
@@ -519,43 +549,61 @@ function head(){const sh=shop(active()),over=sh.total>S.budget;
   $('meter').className='meter'+(over?' over':'');$('meter').firstElementChild.style.width=Math.min(100,S.budget?sh.total/S.budget*100:0)+'%';
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab))}
 
+if(S.day==null)S.day=(new Date().getDay()+6)%7;
+const SORTS=[['fit','Passt ins Budget'],['p','Meiste Protein'],['c','Günstigste'],['k','Wenigste kcal'],['t','Schnellste']];
+const hchips=(t,extra)=>{const G=groupsFor(t);return G.length?`<div class="hs">${G.map((g,i)=>(i?'<span class="sep"></span>':'')+g.map(([v,l])=>`<button class="chip" data-act="like" data-v="${v}"${extra||''} aria-pressed="${S.like.includes(v)}">${l}</button>`).join('')).join('')}</div>`:''};
 function vPlan(){
   const sl=slots(),rids=active(),sh=shop(rids);let k=0,p=0;rids.forEach(id=>{k+=RG[id].k;p+=RG[id].p});
+  if(!sl.length)return`<div class="card2"><b style="font-size:18px">Willkommen beim Wochenkorb</b><p>Wähle zuerst, an welchen Tagen du welche Mahlzeiten planen willst.</p><button class="go" style="width:100%" data-act="settings">Mahlzeiten festlegen</button></div>`;
+  const over=sh.total>S.budget,dd=S.day,ds=sl.filter(s=>s.d===dd);
+  let h=`<div class="days" role="tablist">${DAYS.map((n,d)=>{const x=sl.filter(s=>s.d===d);return`<button class="dbtn" role="tab" data-act="day" data-i="${d}" aria-selected="${d===dd}"><span>${n.slice(0,2)}</span><i>${x.map(s=>`<b class="${S.plan[s.key]?'on':''}"></b>`).join('')}</i></button>`}).join('')}</div>
+  <div class="mini"><span class="${over?'bad':''}">Rest <b>CHF ${chf(S.budget-sh.total)}</b></span><span>Ø <b>${Math.round(p/7)} g</b> Protein/Tag</span><span>Ø <b>${Math.round(k/7)}</b> kcal/Tag</span><span>${rids.length}/${sl.length} gewählt</span></div>
+  <div class="dayh"><h2>${DAYS[dd]}</h2></div>`;
+  if(!ds.length)h+=`<p class="empty">Für ${DAYS[dd]} ist nichts geplant.<br><button class="lnk" data-act="settings">Mahlzeiten ändern</button></p>`;
+  h+=ds.map(s=>{const id=S.plan[s.key];if(!id)return`<button class="big" data-act="pick" data-k="${s.key}"><span class="k" style="font-size:13px;color:var(--mute)">${s.k}</span><b>+ ${s.t==='d'?'Dessert':'Rezept'} wählen</b></button>`;const r=RG[id];
+    return`<div class="card2"><span class="k">${s.k}</span><button class="nm" data-act="view" data-id="${id}">${r.n}</button><span class="m">${meta(r)}</span><div class="row2"><button data-act="view" data-id="${id}">Rezept</button><button data-act="pick" data-k="${s.key}">Tauschen</button><button data-act="rm" data-k="${s.key}" aria-label="Entfernen">Entfernen</button></div></div>`}).join('');
+  h+=`<div class="nav2"><button data-act="day" data-i="${(dd+6)%7}">‹ ${DAYS[(dd+6)%7]}</button><button data-act="day" data-i="${(dd+1)%7}">${DAYS[(dd+1)%7]} ›</button></div>`;
+  h+=`<div class="ov"><h3>Woche im Überblick</h3>${DAYS.map((n,d)=>{const x=sl.filter(s=>s.d===d);if(!x.length)return'';return`<button data-act="day" data-i="${d}"><b>${n.slice(0,2)}</b><span>${x.map(s=>`<small>${s.k}: ${S.plan[s.key]?RG[S.plan[s.key]].n:'<i style="color:var(--mute)">noch offen</i>'}</small>`).join('')}</span></button>`}).join('')}</div>`;
+  if(over)h+=`<div class="warn" style="margin-top:14px">Der Plan liegt CHF ${chf(sh.total-S.budget)} über deinem Budget.</div>`;
+  h+=`<div class="row" style="margin-top:14px"><button data-act="newweek">Neue Woche</button><button class="go" data-tab="list">Einkaufsliste</button></div>`;
+  return h;
+}
+function settingsSheet(){
   const opt=(n,a,b)=>Array.from({length:b-a+1},(_,i)=>`<option ${i+a===n?'selected':''}>${i+a}</option>`).join('');
-  let h=`<details class="card" ${S.set?'open':''} id="setc"><summary>Einstellungen <span>${cntT('m')} Hauptm. · ${cntT('f')} Frühst. · ${cntT('d')} Dess. · ${S.persons} Pers.</span></summary><div class="ctl">
+  $('shT').textContent='Einstellungen';
+  $('shB').innerHTML=`<div class="ctl" style="margin-top:0">
     <label>Wochenbudget CHF<input type="number" min="5" step="5" data-set="budget" value="${S.budget}" inputmode="decimal"></label>
-    <label>Laden<select data-set="store">${Object.entries(STORES).map(([k,v])=>`<option value="${k}" ${k===S.store?'selected':''}>${v[0]}</option>`).join('')}</select></label>
     <label>Personen<select data-set="persons">${opt(S.persons,1,6)}</select></label>
-  </div>
-  <b style="display:block;margin-top:16px">Welche Mahlzeiten planst du?</b><small>Tippe die Felder an, z. B. Mittag nur am Wochenende.</small>
+    <label style="grid-column:1/-1">Laden<select data-set="store">${Object.entries(STORES).map(([k,v])=>`<option value="${k}" ${k===S.store?'selected':''}>${v[0]}</option>`).join('')}</select></label></div>
+  <b style="display:block;margin-top:18px">Welche Mahlzeiten planst du?</b><small>Tippe die Felder an.</small>
   <div class="grid" role="group" aria-label="Mahlzeiten pro Tag"><span></span>${DAYS.map(d=>`<span class="gh">${d.slice(0,2)}</span>`).join('')}
   ${MEALS.map(([c,k])=>`<span class="gl">${k}</span>`+DAYS.map((dn,d)=>`<button class="gc" data-act="cell" data-k="${d}-${c}" aria-pressed="${!!S.on[d+'-'+c]}" aria-label="${k} ${dn}">${S.on[d+'-'+c]?'✓':''}</button>`).join('')).join('')}</div>
-  <div class="seg"><button class="chip" data-act="preset" data-v="a">Jeden Abend</button><button class="chip" data-act="preset" data-v="ma">Mittag & Abend</button><button class="chip" data-act="preset" data-v="we">Abends + Wochenende mittags</button><button class="chip" data-act="preset" data-v="0">Alle leeren</button></div>
-  </details>`;
-  h+=`<section class="card"><b>Ich habe Lust auf …</b><small style="display:block">Gilt für die Rezeptauswahl. Nichts gewählt = alles anzeigen.</small>${chips('m')}${cntT('d')?chips('d'):''}</section>`;
-  const filled=rids.length;
-  if(filled||S.free.length)h+=`<button class="newwk" data-act="newweek">Neue Woche starten</button>`;
-  h+=`<div class="stats"><div class="stat"><small>Rest Budget</small><b style="color:${sh.total>S.budget?'var(--tom)':'inherit'}">CHF ${chf(S.budget-sh.total)}</b></div><div class="stat"><small>Protein Ø/Tag</small><b>${Math.round(p/7)} g</b></div><div class="stat"><small>kcal Ø/Tag</small><b>${Math.round(k/7)}</b></div></div>`;
-  if(sh.total>S.budget)h+=`<div class="warn">Der Plan liegt CHF ${chf(sh.total-S.budget)} über deinem Budget. Tausche ein Gericht oder wähle einen günstigeren Laden.</div>`;
-  if(!sl.length)return h+`<p class="empty">Wähle in den Einstellungen, an welchen Tagen du welche Mahlzeiten planen willst.</p>`;
-  h+=`<small>${filled} von ${sl.length} Mahlzeiten gewählt. Tippe auf ein leeres Feld, um ein Rezept auszuwählen.</small>`;
-  for(let d=0;d<7;d++){const ds=sl.filter(s=>s.d===d);if(!ds.length)continue;
-    h+=`<div class="day"><h3>${DAYS[d]}</h3>${ds.map(s=>{const id=S.plan[s.key];if(!id)return`<div class="slot"><button class="empty-slot" data-act="pick" data-k="${s.key}"><span class="k">${s.k}</span><b>+ ${s.t==='d'?'Dessert':'Rezept'} wählen</b></button></div>`;const r=RG[id];
-      return`<div class="slot"><details><summary><span class="k">${s.k}</span><b>${r.n}</b><span class="m">${meta(r)}</span></summary>${body(r)}</details><div class="acts"><button data-act="pick" data-k="${s.key}">Ändern</button><button data-act="rm" data-k="${s.key}">Entfernen</button></div></div>`}).join('')}</div>`}
-  if(filled)h+=`<div class="row"><button data-act="newweek">Neue Woche starten</button><button class="go" data-tab="list">Zur Einkaufsliste</button></div>`;
-  return h;
+  <div class="hs" style="margin-top:12px"><button class="chip" data-act="preset" data-v="a">Jeden Abend</button><button class="chip" data-act="preset" data-v="ma">Mittag & Abend</button><button class="chip" data-act="preset" data-v="we">Abends + WE mittags</button><button class="chip" data-act="preset" data-v="0">Alle leeren</button></div>
+  <p><small>${cntT('m')} Hauptmahlzeiten · ${cntT('f')} Frühstücke · ${cntT('d')} Desserts pro Woche. Preise und Vorrat änderst du im Tab Laden.</small></p>
+  <div class="cta"><button class="go" data-act="close">Fertig</button></div>`;
+  openSheet();
 }
 function pickSheet(key){
   const s=slots().find(x=>x.key===key);if(!s)return;
-  const cur=S.plan[key],others=slots().filter(x=>x.key!==key&&S.plan[x.key]).map(x=>S.plan[x.key]);
+  const cur=S.plan[key],others=slots().filter(x=>x.key!==key&&S.plan[x.key]).map(x=>S.plan[x.key]),base=shop(others).total;
   const pool=R.filter(r=>r.t===s.t),list=pool.filter(fit).map(r=>{const tot=shop(others.concat(r.id)).total;return{r,tot,ok:tot<=S.budget}});
-  const so={fit:(a,b)=>(b.ok-a.ok)||(b.r.p-a.r.p),p:(a,b)=>b.r.p-a.r.p,c:(a,b)=>a.tot-b.tot,t:(a,b)=>a.r.min-b.r.min,k:(a,b)=>a.r.k-b.r.k}[S.ps]||((a,b)=>0);list.sort(so);
+  const so={fit:(a,b)=>(b.ok-a.ok)||(b.r.p-a.r.p),p:(a,b)=>b.r.p-a.r.p,c:(a,b)=>a.tot-b.tot,t:(a,b)=>a.r.min-b.r.min,k:(a,b)=>a.r.k-b.r.k}[S.ps]||(()=>0);list.sort(so);
   $('shT').textContent=`${DAYS[s.d]} · ${s.k}`;
-  $('shB').innerHTML=`${s.t==='f'?'':`<b style="font-size:15px">Ich habe Lust auf …</b>${chips(s.t,` data-k="${key}"`)}`}
-  <div class="seg">${[['fit','Passt ins Budget'],['p','Meiste Protein'],['c','Günstigste'],['k','Wenigste kcal'],['t','Schnellste']].map(([v,l])=>`<button class="chip" data-act="ps" data-v="${v}" data-k="${key}" aria-pressed="${S.ps===v}">${l}</button>`).join('')}</div>
-  <p style="margin:10px 0 6px"><small>${list.length} von ${pool.length} Rezepten${list.length<pool.length?' · <button class="lnk" data-act="likeclear" data-k="'+key+'">Filter zurücksetzen</button>':''}</small></p>
-  ${list.map(({r,tot,ok})=>`<button class="opt${r.id===cur?' cur':''}" data-act="choose" data-k="${key}" data-id="${r.id}"><b>${r.n}</b><span class="m">${meta(r)} · ${r.min} Min.</span><span>${tagline(r)}</span><span class="f ${ok?'ok':'no'}">${ok?'Passt ins Budget':'Über Budget'} · Woche dann CHF ${chf(tot)}${r.id===cur?' · aktuell gewählt':''}</span><small>${r.s}</small></button>`).join('')||'<p class="empty">Keine Rezepte für diese Auswahl. Wähle andere Filter.</p>'}`;
-  openSheet();
+  $('shB').innerHTML=`<div class="sh-top">${hchips(s.t,` data-k="${key}"`)}
+  <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><select class="sel" data-set="ps" data-k="${key}" aria-label="Sortieren">${SORTS.map(([v,l])=>`<option value="${v}" ${S.ps===v?'selected':''}>${l}</option>`).join('')}</select><small style="flex:1;text-align:right">${list.length} von ${pool.length}${S.like.length&&s.t!=='f'?' · <button class="lnk" data-act="likeclear" data-k="'+key+'">Filter weg</button>':''}</small></div></div>
+  ${list.map(({r,tot,ok})=>`<button class="rc${r.id===cur?' cur':''}" data-act="view" data-id="${r.id}" data-k="${key}"><b>${r.n}</b><span class="m">${r.k} kcal · ${r.p} g Protein · ${r.min} Min.</span><span class="f ${ok?'ok':'no'}">${ok?'✓ Passt':'Über Budget'} · +CHF ${chf(tot-base)}${r.id===cur?' · gewählt':''}</span></button>`).join('')||'<p class="empty">Keine Rezepte für diese Auswahl.</p>'}`;
+  openSheet();$('shB').scrollTop=0;
+}
+function detailSheet(id,key){
+  const r=RG[id],s=key&&slots().find(x=>x.key===key);
+  $('shT').textContent=r.n;
+  $('shB').innerHTML=`<div class="dt"><div class="mini" style="margin:0"><span>${r.k} kcal</span><span>${r.p} g Protein${r.est?' (berechnet)':''}</span><span>CHF ${chf(cost(r))}/Portion</span><span>${r.min} Min.</span></div>
+  <div style="margin-top:6px">${tagline(r)}<span class="tag">${r.s}</span></div>
+  <h3>Zutaten für ${S.persons} ${S.persons>1?'Personen':'Person'}</h3><ul>${r.ing.map(l=>`<li>${disp(l[1]*S.persons,l[2])} ${l[0]}${l[3]&&S.pantry[l[3]]?' <small>(zuhause)</small>':''}</li>`).join('')}</ul>
+  <h3>Zubereitung</h3><ol>${r.st.map(x=>`<li>${x}</li>`).join('')}</ol>
+  <small>Kurzfassung. Ausführliches Rezept mit Bildern:</small><br><a class="src" href="${r.u}" target="_blank" rel="noopener">Originalrezept auf ${r.s} ↗</a></div>
+  <div class="cta">${s?`<button data-act="pick" data-k="${key}">‹ Zurück</button><button class="go" data-act="choose" data-k="${key}" data-id="${id}">Für ${DAYS[s.d].slice(0,2)} ${s.k} wählen</button>`:`<button class="go" data-act="plan" data-id="${id}">In Plan einsetzen</button>`}</div>`;
+  openSheet();$('shB').scrollTop=0;
 }
 function slotSheet(id){
   const r=RG[id],sl=slots().filter(s=>s.t===r.t);
@@ -593,18 +641,19 @@ function vFree(){
 }
 function vRec(){
   const cnt=t=>R.filter(r=>t==='all'||r.t===t).length;
-  return`<section class="card"><div class="ctl" style="margin-top:0"><label style="grid-column:1/-1">Suchen<input id="q" type="search" value="${esc(S.q)}" placeholder="Rezept oder Zutat, z. B. Poulet" enterkeyhint="search"></label></div>
-  <div class="seg">${[['all','Alle'],['m','Hauptgerichte'],['f','Frühstück'],['d','Desserts']].map(([v,l])=>`<button class="chip" data-act="rf" data-v="${v}" aria-pressed="${S.rf===v}">${l} (${cnt(v)})</button>`).join('')}</div>
-  ${S.rf==='f'?'':chips(S.rf==='d'?'d':'m')}
-  <div class="seg">${[['p','Meiste Protein'],['c','Günstigste'],['k','Wenigste kcal'],['t','Schnellste']].map(([v,l])=>`<button class="chip" data-act="rs" data-v="${v}" aria-pressed="${S.rs===v}">${l}</button>`).join('')}</div></section><div id="rlist">${recList()}</div>
-  <p><small>Alle Rezepte stammen von den kostenlosen Seiten Swissmilk, Fooby, little Fooby und Migusto. Mengen pro Portion umgerechnet, Zubereitung als Kurzfassung – das Originalrezept ist jeweils verlinkt. «berechnet» heisst: Die Quelle nennt keine Nährwerte, die App schätzt sie aus den Zutaten.</small></p>`;
+  return`<div class="ctl" style="margin-top:0"><input id="q" class="inp" type="search" value="${esc(S.q)}" placeholder="Suchen: Rezept oder Zutat" enterkeyhint="search" aria-label="Rezepte suchen"></div>
+  <div class="hs">${[['all','Alle'],['m','Hauptgerichte'],['f','Frühstück'],['d','Desserts']].map(([v,l])=>`<button class="chip" data-act="rf" data-v="${v}" aria-pressed="${S.rf===v}">${l} ${cnt(v)}</button>`).join('')}</div>
+  ${S.rf==='f'?'':hchips(S.rf==='d'?'d':'m')}
+  <div style="margin:10px 0"><select class="sel" data-set="rs" aria-label="Sortieren">${[['p','Meiste Protein'],['c','Günstigste'],['k','Wenigste kcal'],['t','Schnellste']].map(([v,l])=>`<option value="${v}" ${S.rs===v?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div id="rlist">${recList()}</div>
+  <p><small>Rezepte von Swissmilk, Fooby, little Fooby und Migusto, pro Portion umgerechnet. «berechnet» = Nährwerte aus den Zutaten geschätzt.</small></p>`;
 }
 function recList(){
   const q=S.q.trim().toLowerCase();
   let l=R.filter(r=>(S.rf==='all'||r.t===S.rf)&&fit(r)&&(!q||r.n.toLowerCase().includes(q)||r.ing.some(x=>x[0].toLowerCase().includes(q))));
   const key={p:r=>-r.p,c:r=>cost(r),k:r=>r.k,t:r=>r.min}[S.rs];l.sort((a,b)=>key(a)-key(b));
   if(!l.length)return`<p class="empty">Kein Rezept gefunden.</p>`;
-  return`<p style="margin:0 0 8px"><small>${l.length} Rezepte</small></p>`+l.map(r=>`<div class="rec"><details><summary><b>${r.n}</b><span class="m">${meta(r)}</span><span><span class="tag">${TYPE[r.t]}</span>${tagline(r)}<span class="tag">${r.min} Min.</span><span class="tag">${r.s}</span></span></summary>${body(r)}</details><div class="acts"><button class="go" data-act="plan" data-id="${r.id}">In Plan einsetzen</button></div></div>`).join('');
+  return`<p style="margin:0 0 8px"><small>${l.length} Rezepte</small></p>`+l.map(r=>`<button class="rc" data-act="view" data-id="${r.id}"><b>${r.n}</b><span class="m">${TYPE[r.t]} · ${r.k} kcal · ${r.p} g Protein · CHF ${chf(cost(r))} · ${r.min} Min.</span></button>`).join('');
 }
 function vShop(){
   const ord=order();
@@ -625,13 +674,16 @@ document.addEventListener('click',e=>{
   const a=t.dataset.act,i=+t.dataset.i,v=t.dataset.v,k=t.dataset.k;
   if(a==='close')closeSheet();
   else if(a==='pick')pickSheet(k);
-  else if(a==='ps'){S.ps=v;save();pickSheet(k)}
+  else if(a==='settings')settingsSheet();
+  else if(a==='day'){S.day=i;save();render();scrollTo(0,0)}
+  else if(a==='view')detailSheet(t.dataset.id,k);
+  
   else if(a==='like'){S.like=S.like.includes(v)?S.like.filter(x=>x!==v):S.like.concat(v);save();if(k)pickSheet(k);else render()}
   else if(a==='likeclear'){S.like=[];save();render();pickSheet(k)}
   else if(a==='choose'){S.plan[k]=t.dataset.id;save();closeSheet();render();toast(RG[t.dataset.id].n+' gewählt')}
   else if(a==='rm'){delete S.plan[k];save();render()}
-  else if(a==='cell'){if(S.on[k])delete S.on[k];else S.on[k]=1;save();render()}
-  else if(a==='preset'){const keep=Object.keys(S.on).filter(x=>/-(f|d)$/.test(x));const on={};if(v!=='0')keep.forEach(x=>on[x]=1);for(let d=0;d<7;d++){if(v==='a'||v==='ma'||v==='we')on[d+'-a']=1;if(v==='ma'||(v==='we'&&d>4))on[d+'-m']=1}if(v==='0'){}S.on=on;save();render()}
+  else if(a==='cell'){if(S.on[k])delete S.on[k];else S.on[k]=1;save();render();settingsSheet()}
+  else if(a==='preset'){const keep=Object.keys(S.on).filter(x=>/-(f|d)$/.test(x));const on={};if(v!=='0')keep.forEach(x=>on[x]=1);for(let d=0;d<7;d++){if(v==='a'||v==='ma'||v==='we')on[d+'-a']=1;if(v==='ma'||(v==='we'&&d>4))on[d+'-m']=1}if(v==='0'){}S.on=on;save();render();settingsSheet()}
   else if(a==='newweek'){$('shT').textContent='Neue Woche starten';$('shB').innerHTML=`<p style="margin-top:0">Was soll gelöscht werden? Budget, Laden, Preise und Vorrat bleiben gespeichert.</p><button class="opt" data-act="nw1"><b>Wochenplan &amp; Einkaufsliste</b><span class="m">Alle gewählten Rezepte und Häkchen. Die freie Liste bleibt.</span></button><button class="opt" data-act="nw2"><b>Alles inkl. freier Liste</b><span class="m">Wochenplan, Einkaufsliste und freie Liste werden geleert.</span></button><button class="opt" data-act="close"><b>Abbrechen</b></button>`;openSheet()}
   else if(a==='nw1'||a==='nw2'){S.plan={};S.checked={};if(a==='nw2')S.free=[];S.tab='plan';save();closeSheet();render();scrollTo(0,0);toast('Neue Woche – viel Spass beim Planen!')}
   else if(a==='clear'){S.plan={};S.checked={};save();render();toast('Plan geleert')}
@@ -651,7 +703,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
-  if(d.set){const k=d.set;if(k==='store')S.store=t.value;else S[k]=Math.max(k==='persons'?1:0,parseFloat(t.value)||0);save();render();return}
+  if(d.set){const k=d.set;if(k==='store'||k==='ps'||k==='rs')S[k]=t.value;else S[k]=Math.max(k==='persons'?1:0,parseFloat(t.value)||0);save();render();if(k==='ps')pickSheet(d.k);return}
   if(d.chk){S.checked[d.chk]=t.checked;save();render();return}
   if(d.fchk!=null){S.free[+d.fchk].done=t.checked;save();render();return}
   if(d.price){const v=parseFloat(t.value);if(v>=0){(S.prices[d.price]=S.prices[d.price]||{})[S.store]=v;save();head()}return}
