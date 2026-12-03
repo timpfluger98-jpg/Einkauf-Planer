@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d5c3a">
+<title>Wochenkorb</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: praktisch, ruhig, für eine Hand am Handy im Laden
+   IDEA: ein Wochenkorb – oben das Budget, unten die Daumen-Navigation
+   PICTURE: Budget-Mass im grünen Band, darunter die Werkzeuge selbst
+   COLOUR and TYPE: Basilikumgrün, Weiss, Tomatenrot als Akzent; Outfit + Inter
+   LAYOUT: eine Spalte bis 760px, Tabs unten fixiert, Auswahl als Bottom-Sheet */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1612);--ink:light-dark(#14201a,#e8efe9);--mute:light-dark(#56665c,#9bada1);--soft:light-dark(#f1f6f2,#17221b);--line:light-dark(#dbe4dd,#29362d);--grn:light-dark(#1d5c3a,#62c48b);--field:light-dark(#1d5c3a,#123a25);--tom:light-dark(#d4432a,#ff7c5e);--navh:64px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--tom);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+small{color:var(--mute);font-size:13px}
+a{color:var(--grn)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--field);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 0 14px;position:sticky;top:0;z-index:5}
+.hd{display:flex;gap:12px;justify-content:space-between;align-items:baseline}
+.hd h1{font-size:24px}
+.fig{text-align:right;line-height:1.15}
+.fig b{font:700 24px/1 Outfit,sans-serif;white-space:nowrap}
+.fig span{display:block;font-size:13px;opacity:.85}
+.meter{height:8px;border-radius:6px;background:rgba(255,255,255,.22);margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:#fff;border-radius:6px;transition:width .4s}
+.meter.over i{background:#ff8a70}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="hd"><h1>Wochenkorb</h1><div class="fig" id="fig"></div></div>
+    <div class="meter" id="meter"><i></i></div>
+  </div>
+</header>
+<style>
+main{padding:18px 0 calc(var(--navh) + env(safe-area-inset-bottom) + 28px)}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:32px;font-weight:600}
+.card>summary::-webkit-details-marker{display:none}
+.card>summary span{color:var(--mute);font-weight:400;font-size:14px}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.ctl label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
+.inp,.ctl input,.ctl select{min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px;width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{min-height:40px;border-radius:20px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--grn);color:var(--bg);border-color:var(--grn)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+.row>button{flex:1 1 auto}
+.go{background:var(--tom);border-color:var(--tom);color:#fff;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stat{background:var(--soft);border-radius:12px;padding:10px}
+.stat b{display:block;font:700 19px/1.15 Outfit,sans-serif;white-space:nowrap}
+.stat small{font-size:12px}
+.warn{background:light-dark(#fde9e4,#3a1d16);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px}
+.day h3{font-size:18px;margin:20px 0 8px}
+.slot{border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
+.slot .k{font-size:13px;color:var(--grn);font-weight:600}
+.empty-slot{width:100%;text-align:left;border:2px dashed var(--line);background:transparent;padding:12px 14px;min-height:64px;display:grid;gap:2px}
+.empty-slot b{color:var(--grn)}
+.slot details>summary{list-style:none;cursor:pointer;padding:12px 14px;display:grid;gap:2px}
+.slot details>summary::-webkit-details-marker{display:none}
+.m{font-size:14px;color:var(--mute)}
+.acts{display:flex;gap:8px;padding:0 14px 12px}
+.acts button{flex:1;min-height:44px;font-size:15px}
+.body{padding:0 14px 12px;font-size:15px}
+.body ul{margin:6px 0 10px;padding-left:18px}.body ol{margin:6px 0 10px;padding-left:20px}.body li{margin:3px 0}
+.src{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.tag{display:inline-block;font-size:12px;background:var(--soft);border-radius:20px;padding:2px 8px;margin:2px 4px 0 0}
+.empty{text-align:center;color:var(--mute);padding:28px 10px}
+</style>
+<main class="wrap" id="view"></main>
+<style>
+.grp h3{font-size:15px;margin:16px 0 4px;color:var(--grn)}
+.it{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);cursor:pointer;min-height:56px}
+.it input{width:24px;height:24px;accent-color:var(--grn)}
+.it .pr{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.it.done .nm,.it.done .pr{text-decoration:line-through;opacity:.5}
+.it small{display:block}
+.it .x{min-height:40px;padding:0 12px;font-size:14px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px}
+.quick{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.quick button{flex:none}
+.rec{border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.rec summary{list-style:none;cursor:pointer;padding:12px 14px;display:grid;gap:3px}
+.rec summary::-webkit-details-marker{display:none}
+.ord{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ord span{flex:1}.ord button{min-width:48px}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) 96px 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.pl input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;text-align:right;background:var(--bg);width:100%;font-size:16px}
+.pl input[type=checkbox]{width:24px;height:24px;accent-color:var(--grn);justify-self:center}
+.pl small{display:block}
+</style>
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.nav button{border:0;border-radius:0;background:transparent;min-height:var(--navh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--mute);padding:0 2px}
+.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav button[aria-selected=true]{color:var(--grn);font-weight:600}
+.nav button[aria-selected=true] svg{stroke-width:2.4}
+.sheet{position:fixed;inset:0;z-index:8;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sh-bg{position:absolute;inset:0;background:rgba(0,0,0,.45);border:0;border-radius:0;padding:0}
+.sh-p{position:relative;background:var(--bg);width:100%;max-width:760px;max-height:88vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;animation:up .22s ease-out;padding-bottom:env(safe-area-inset-bottom)}
+@keyframes up{from{transform:translateY(40px);opacity:.6}}
+.sh-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.sh-h b{font:700 19px/1.2 Outfit,sans-serif}
+.sh-b{overflow-y:auto;padding:10px 16px 16px;overscroll-behavior:contain}
+.opt{width:100%;text-align:left;display:grid;gap:2px;padding:12px 14px;margin-bottom:8px;min-height:64px;border-radius:14px}
+.opt .f{font-size:13px;font-weight:600}
+.opt .f.ok{color:var(--grn)}.opt .f.no{color:var(--tom)}
+.lnk{border:0;background:none;padding:0;min-height:0;color:var(--grn);text-decoration:underline;font-size:13px}
+.opt.cur{border-color:var(--grn);background:var(--soft)}
+.toast{position:fixed;left:50%;bottom:calc(var(--navh) + env(safe-area-inset-bottom) + 14px);transform:translate(-50%,160px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;transition:transform .25s;max-width:90vw;z-index:9;font-size:15px}
+.toast.on{transform:translate(-50%,0)}
+</style>
+<nav class="nav" aria-label="Bereiche"><div role="tablist">
+  <button data-tab="plan" role="tab"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
+  <button data-tab="rec" role="tab"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 8h6M9 12h6"/></svg>Rezepte</button>
+  <button data-tab="list" role="tab"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>Einkauf</button>
+  <button data-tab="free" role="tab"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Freie Liste</button>
+  <button data-tab="shop" role="tab"><svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a3 3 0 0 1-5.3 2 3 3 0 0 1-5.4 0A3 3 0 0 1 4 11z"/><path d="M5 13v8h14v-8M10 21v-5h4v5"/></svg>Laden</button>
+</div></nav>
+<div class="sheet" id="sheet" hidden><button class="sh-bg" data-act="close" aria-label="Schliessen"></button><div class="sh-p" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sh-h"><b id="shT"></b><button data-act="close">Fertig</button></div><div class="sh-b" id="shB"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<datalist id="dbn"></datalist>
+<script>
+{
+const CATS={gem:'Gemüse, Früchte & Kräuter',bro:'Brot & Tortillas',fle:'Fleisch & Fisch',mil:'Milch, Käse, Eier & Kühlregal',tei:'Reis, Teigwaren & Getreide',kon:'Konserven',tk:'Tiefkühl',sue:'Backen & Süsses',vor:'Vorrat, Gewürze & Saucen',etc:'Sonstiges'};
+const STORES={aldi:['Aldi',1],lidl:['Lidl',1],denner:['Denner',1.08],migros:['Migros',1.25],coop:['Coop',1.3]};
+// id, Name, Kategorie, Einheit, Packung, geschätzter Preis Aldi CHF, kcal & Eiweiss pro 100 g/ml bzw. pro Stück/Bund, standardmässig zuhause
+const I=[
+['hac','Hackfleisch','fle','g',500,8.5,230,19],['pou','Pouletbrust / Geschnetzeltes','fle','g',500,10.9,110,23],['pga','Poulet ganz','fle','g',1200,11.9,200,19],
+['rin','Rindsgeschnetzeltes / Huft','fle','g',400,12.9,130,22],['kal','Kalbsgeschnetzeltes','fle','g',400,16.9,110,21],['spe','Speckwürfeli','fle','g',150,2.9,300,15],
+['sci','Schinken','fle','g',200,3.5,110,20],['cer','Cervelat','fle','Stk',2,2.6,250,12],['bue','Bündnerfleisch / Mostbröckli','fle','g',100,6.5,230,38],
+['lac','Lachsfilet','fle','g',300,8.5,200,20],['lfo','Lachsforellenfilet','fle','g',400,13.9,150,20],['fis','Fischfilet (Egli, Dorsch, Rotzunge)','fle','g',400,10.9,85,18],['cre','Crevetten roh, geschält','fle','g',400,11.9,75,17],
+['eie','Eier','mil','Stk',10,4.2,75,6.5],['qua','Magerquark','mil','g',500,1.8,67,12],['hqu','Halbfett- / Rahmquark','mil','g',250,1.6,115,11],['mil','Milch','mil','ml',1000,1.5,64,3.3],
+['jog','Joghurt nature','mil','g',500,1.6,65,4],['gjo','Griechischer Joghurt','mil','g',500,2.9,120,6],['kae','Reibkäse / Gruyère','mil','g',150,3.2,400,28],['rac','Raclettekäse','mil','g',400,6.5,350,24],
+['par','Parmesan / Sbrinz','mil','g',100,2.9,400,33],['moz','Mozzarella / Pizzakäse','mil','g',150,1.1,250,18],['hue','Hüttenkäse','mil','g',200,1.5,100,12],['fri','Frischkäse','mil','g',200,1.9,240,6],
+['but','Butter','mil','g',250,3.2,740,0.7],['rah','Vollrahm','mil','ml',250,2.2,300,2.2],['hrh','Saucen-Halbrahm','mil','ml',250,1.9,150,3],['cfr','Crème fraîche / Sauerrahm','mil','g',200,1.9,300,2.5],
+['mas','Mascarpone','mil','g',250,2.4,430,4.5],['vgs','Vegi-Geschnetzeltes','mil','g',300,5.9,100,14],['ktg','Kuchenteig ausgewallt','mil','g',270,1.9,400,6],['rfx','Rösti fixfertig','mil','g',500,2.9,130,2],
+['rei','Reis','tei','g',1000,2.4,350,7],['ris','Risottoreis','tei','g',1000,2.9,350,7],['mre','Milchreis (Rundkorn)','tei','g',1000,2.2,350,7],['tei','Teigwaren','tei','g',500,1.2,355,12],
+['las','Lasagneblätter','tei','g',250,1.6,355,12],['gno','Kartoffelgnocchi','tei','g',500,2.2,150,4],['lin','Rote Linsen','tei','g',500,2.3,340,25],['bel','Beluga-Linsen','tei','g',500,2.9,330,25],
+['haf','Haferflocken','tei','g',500,1.1,370,13],['qui','Quinoa','tei','g',400,2.9,360,14],['mgr','Maisgriess (Bramata)','tei','g',500,1.6,350,8],['rge','Rollgerste','tei','g',500,1.9,350,10],
+['kid','Kidneybohnen (Dose)','kon','g',250,0.95,110,8],['can','Cannellini-Bohnen (Dose)','kon','g',250,1.1,100,7],['kic','Kichererbsen (Dose)','kon','g',250,0.95,120,7],['mai','Mais (Dose)','kon','g',285,0.95,80,3],
+['pel','Pelati / gehackte Tomaten','kon','g',400,0.75,25,1.2],['kok','Kokosmilch','kon','ml',400,1.6,180,1.8],['tho','Thon (Dose)','kon','g',155,1.6,110,25],['ana','Ananas (Dose)','kon','g',340,1.6,60,0.5],
+['art','Artischockenherzen','kon','g',280,3.5,90,2],['dto','Getrocknete Tomaten','kon','g',150,2.9,200,5],['oli','Oliven','kon','g',150,2.2,150,1],['egu','Essiggurken','kon','g',200,1.9,20,1],
+['tor','Tortillas','bro','Stk',8,2.5,190,5],['bro','Vollkorn- / Ruchbrot','bro','g',500,2.6,240,8],['toa','Toastbrot / Zopf','bro','g',500,1.6,260,8],['tch','Tortilla-Chips','bro','g',200,2.2,500,7],
+['kar','Kartoffeln','gem','g',2500,3.9,77,2],['sko','Süsskartoffeln','gem','g',1000,3.5,86,1.6],['zwi','Zwiebeln','gem','Stk',10,1.9,40,1.2],['kno','Knoblauch (Zehen)','gem','Stk',30,1.5,4,0.2],
+['bzw','Bundzwiebeln','gem','Stk',6,1.5,8,0.4],['rue','Rüebli','gem','Stk',10,1.9,40,1],['sel','Knollensellerie','gem','g',500,2.4,20,1.5],['lau','Lauch','gem','g',500,2.2,30,2],
+['pas','Pastinaken','gem','g',500,2.9,75,1.3],['apf','Äpfel','gem','Stk',6,3.2,75,0.4],['bir','Birnen','gem','Stk',5,3.5,90,0.6],['tom','Tomaten / Cherry-Tomaten','gem','g',500,2.6,20,1],
+['pep','Peperoni','gem','Stk',3,2.6,30,1],['chi','Chili, rot','gem','Stk',4,1.5,4,0.2],['sal','Eisbergsalat','gem','Stk',1,1.3,60,3],['bls','Blattsalat gemischt','gem','g',150,2.5,15,1.5],
+['lat','Lattich','gem','Stk',1,1.8,30,2],['blu','Blumenkohl','gem','g',800,3.2,25,2],['rom','Romanesco','gem','g',500,2.9,25,3],['kue','Kürbis','gem','g',1000,2.9,40,1],
+['zuc','Zucchetti','gem','g',500,2.2,20,1.5],['cha','Champignons','gem','g',250,2.2,20,3],['ksp','Krautstiel','gem','g',500,3.5,20,2],['jsp','Jungspinat','gem','g',150,2.5,23,2.9],
+['gur','Gurke','gem','Stk',1,0.95,50,2],['avo','Avocado','gem','Stk',1,1.5,240,3],['obs','Früchte nach Saison','gem','g',1000,4,55,0.6],['trb','Trauben','gem','g',500,3.5,70,0.6],
+['zwe','Zwetschgen','gem','g',1000,4.5,50,0.6],['rha','Rhabarber','gem','g',500,3.9,20,0.6],['erd','Erdbeeren','gem','g',500,4.5,32,0.7],['wbe','Heidel- / Brombeeren','gem','g',250,3.5,45,0.8],
+['lim','Limette','gem','Stk',1,0.6,20,0.3],['zit','Zitrone','gem','Stk',1,0.6,20,0.4],['ora','Orange','gem','Stk',1,0.6,60,1],['zgr','Zitronengras','gem','Stk',3,2.5,10,0.2],['ing','Ingwer','gem','g',100,1.5,80,1.8],
+['kor','Koriander','gem','Bund',1,2.2,5,0.3],['sch','Schnittlauch','gem','Bund',1,2.2,5,0.3],['pet','Petersilie','gem','Bund',1,2.2,5,0.3],['bas','Basilikum','gem','Bund',1,2.2,5,0.3],['kra','Kräuter (Thymian, Dill …)','gem','Bund',1,2.2,5,0.3],
+['gmx','Gemüsemischung','tk','g',750,2.6,50,2.5],['spi','Blattspinat','tk','g',600,2.1,25,3],['bee','Beeren gemischt','tk','g',500,3.6,45,1],['him','Himbeeren','tk','g',300,3.5,45,1.3],
+['erb','Erbsli','tk','g',500,2.2,80,5.5],['kef','Kefen','tk','g',500,2.9,40,3],['gla','Vanilleglace','tk','ml',1000,4.5,200,3.5],
+['dsc','Dunkle Schokolade','sue','g',100,1.2,540,7],['wsc','Weisse Schokolade','sue','g',100,1.2,550,6],['kak','Kakao / Schokoladenpulver','sue','g',250,3.5,380,10],
+['lbi','Löffelbiskuits','sue','g',200,1.9,390,8],['van','Vanillestängel','sue','Stk',2,3.5,0,0],['gel','Gelatine (Blatt)','sue','Stk',10,2.2,6,1.5],['cra','Cranberries getrocknet','sue','g',150,2.5,300,1],
+['nus','Haselnüsse gemahlen','sue','g',200,2.5,650,15],['man','Mandeln','sue','g',200,2.9,600,22],['bnu','Baumnüsse / Nussmischung','sue','g',200,3.5,650,15],['kfl','Kokosflocken','sue','g',200,1.8,650,6],
+['soj','Sojasauce','vor','ml',250,2.1,60,6],['cpa','Rote Currypaste','vor','g',110,2.9,100,2],['tan','Tandooripaste','vor','g',165,3.5,150,3],['har','Harissa','vor','g',90,2.5,100,3],
+['sam','Sambal Oelek','vor','g',100,2.5,60,2],['stp','Steinpilze getrocknet','vor','g',30,4.5,300,25],['wei','Wein (rot / weiss)','vor','ml',750,6,80,0],
+['oel','Öl','vor','ml',500,4.5,820,0,1],['bbu','Bratbutter','vor','g',250,4.5,900,0,1],['bou','Bouillon','vor','ml',5000,3.5,3,0.2,1],['meh','Mehl','vor','g',1000,1.2,350,10,1],
+['cur','Curry','vor','g',50,2.5,300,12,1],['gew','Gewürze (Salz, Pfeffer, Paprika …)','vor','g',100,2,0,0,1],['bpu','Backpulver','vor','g',100,1.5,100,0,1],['hon','Honig','vor','g',500,4.5,300,0.4,1],
+['ess','Essig / Aceto','vor','ml',500,1.5,20,0,1],['tpu','Tomatenpüree','vor','g',200,1.2,80,4,1],['sen','Senf','vor','g',200,1.5,90,6,1],['zuk','Zucker','vor','g',1000,1.2,400,0,1],
+['vzu','Vanillezucker','vor','g',50,1,400,0,1],['mst','Maisstärke / Maizena','vor','g',250,1.5,350,0.3,1],['kaf','Kaffee / Espresso','vor','ml',1000,6,2,0.1,1],['ket','Ketchup','vor','g',500,2,110,1.5,1]
+].map(([id,n,c,u,p,pr,k,pt,h])=>({id,n,c,u,p,pr,k,pt,h:!!h}));
+// Rezepte: Zutaten pro Portion [Bezeichnung, Menge, Einheit, Einkaufs-ID, Einkaufsmenge falls Einheit abweicht]
+// k/p = Nährwerte pro Portion laut Quelle; fehlen sie, berechnet die App sie aus den Zutaten.
+const SM='Swissmilk',FB='Fooby',MG='Migusto',LF='little Fooby';
+const fb=n=>'https://fooby.ch/de/rezepte/'+n, sm=n=>'https://www.swissmilk.ch/de/rezepte-kochideen/rezepte/'+n+'/';
+const R=[
+// ---------- Hauptgerichte: bisher ----------
+{id:'bolo',n:'Spaghetti bolognese',t:'m',min:70,k:859,p:42,s:SM,u:sm('LM200105_44_MEN10526/spaghetti-bolognese'),
+ ing:[['Rindshackfleisch',87.5,'g','hac'],['Bratbutter',0,'','bbu',5],['Zwiebeln, gehackt',0.5,'Stk','zwi'],['Knoblauch',0.25,'Zehe','kno'],['Rüebli, fein gewürfelt',0.25,'Stk','rue'],['Sellerie, fein gewürfelt',12.5,'g','sel'],['Tomatenpüree',0.5,'EL','tpu',8],['Pelati oder Tomatenwürfel',70,'g','pel'],['Rotwein oder Fleischbouillon',25,'ml','bou'],['Salz, Pfeffer, Kräuter, Lorbeer',0,'','gew'],['Petersilie',0.1,'Bund','pet'],['Spaghetti',125,'g','tei'],['Butter',12.5,'g','but'],['Gruyère, gerieben',25,'g','kae']],
+ st:['Fleisch in Bratbutter kräftig anbraten. Zwiebeln, Knoblauch, Rüebli und Sellerie mitdämpfen.','Tomatenpüree kurz mitdünsten, Tomaten und Wein oder Bouillon dazugeben, leicht einkochen.','Würzen, Kräuter und Lorbeer beifügen und zugedeckt bei kleiner Hitze ca. 45 Min. köcheln.','Spaghetti in Salzwasser al dente kochen, abgiessen und mit der Butter mischen.','Mit Sauce und Petersilie anrichten, Käse separat dazu servieren.']},
+{id:'onepot',n:'One-Pot-Pasta bolognese',t:'m',min:20,k:683,p:40,s:SM,u:sm('SM2022_DIVE_60/one-pot-pasta-bolognese'),
+ ing:[['Hackfleisch',125,'g','hac'],['Zwiebel, gehackt',0.25,'Stk','zwi'],['Knoblauch, gepresst',0.25,'Zehe','kno'],['Tomatenpüree',0.75,'EL','tpu',12],['Bratbutter',0,'','bbu',5],['Pasta, z. B. Penne',87.5,'g','tei'],['Knollensellerie, klein gewürfelt',62.5,'g','sel'],['Rüebli, klein gewürfelt',0.5,'Stk','rue'],['Oregano, Salz, Pfeffer',0,'','gew'],['Bouillon',175,'ml','bou'],['Pelati',200,'g','pel'],['Basilikum, gehackt',0.125,'Bund','bas'],['Gruyère, gerieben',15,'g','kae']],
+ st:['Hackfleisch, Zwiebel, Knoblauch und Tomatenpüree in Bratbutter anbraten.','Alle übrigen Zutaten dazugeben und zugedeckt bei starker Hitze aufkochen.','Offen 10–13 Min. bei mittlerer Hitze köcheln, ab und zu rühren, bei Bedarf wenig heisses Wasser nachgiessen.','Mit Basilikum und Gruyère bestreut servieren.']},
+{id:'casimir',n:'Riz Casimir',t:'m',min:30,k:613,p:47,s:FB,u:fb('12214/riz-casimir'),
+ ing:[['Langkornreis',75,'g','rei'],['Pouletbrüstli, gewürfelt',150,'g','pou'],['Bratbutter',0,'','bbu',5],['Salz, Pfeffer',0,'','gew'],['Zwiebeln, in Schnitzen',0.5,'Stk','zwi'],['Äpfel, in Schnitzchen',0.5,'Stk','apf'],['Weissmehl',0.25,'EL','meh',3],['Curry, mittelscharf',0.5,'EL','cur',3],['Hühnerbouillon',62.5,'ml','bou'],['Vollmilch',62.5,'ml','mil'],['Schnittlauch',0.25,'Bund','sch']],
+ st:['Reis in siedendem Salzwasser al dente kochen, abtropfen, zugedeckt warm halten.','Poulet portionenweise in wenig Bratbutter je ca. 2 Min. anbraten, würzen, herausnehmen.','Hitze reduzieren. Zwiebeln und Äpfel in derselben Pfanne andämpfen, mit Mehl und Curry bestäuben, kurz mitdämpfen.','Bouillon und Milch dazugiessen, aufkochen. Poulet zurückgeben und zugedeckt ca. 6 Min. köcheln.','Mit dem Reis anrichten und mit Schnittlauch bestreuen.']},
+{id:'kuerbis',n:'Poulet-Kürbis-One-Pot',t:'m',min:35,s:FB,u:fb('14481/poulet-kuerbis-one-pot'),
+ ing:[['Olivenöl',0.25,'EL','oel',4],['Zwiebeln, in Streifen',0.5,'Stk','zwi'],['Kürbis, gewürfelt',125,'g','kue'],['Langkornreis',30,'g','rei'],['Rote Currypaste',0.5,'EL','cpa',8],['Gemüsebouillon',150,'ml','bou'],['Kokosmilch',125,'ml','kok'],['Pouletbrüstli, in Scheiben',160,'g','pou'],['Salz, Chiliflocken',0,'','gew'],['Koriander',0.125,'Bund','kor']],
+ st:['Öl erwärmen, Zwiebeln und Kürbis ca. 2 Min. andämpfen.','Reis und Currypaste kurz mitdämpfen.','Bouillon und Kokosmilch dazugiessen, aufkochen und zugedeckt bei mittlerer Hitze ca. 15 Min. köcheln.','Poulet salzen, dazugeben und zugedeckt bei kleinster Hitze ca. 5 Min. ziehen lassen.','Mit Koriander und Chiliflocken bestreut servieren.']},
+{id:'chili',n:'Chili con carne',t:'m',min:100,k:467,p:38,s:FB,u:fb('14313/chili-con-carne'),
+ ing:[['Olivenöl',0.5,'EL','oel',8],['Hackfleisch (Rind und Schwein)',125,'g','hac'],['Salz',0,'','gew'],['Zwiebel, fein gehackt',0.25,'Stk','zwi'],['Knoblauch, gepresst',0.25,'Zehe','kno'],['Kidneybohnen, abgetropft',54,'g','kid'],['Maiskörner, abgetropft',35,'g','mai'],['Tomaten, gewürfelt',60,'g','tom'],['Roter Chili, in Streifen',0.25,'Stk','chi'],['Gemüsebouillon',25,'ml','bou'],['Chilipulver, Kreuzkümmel',0,'','gew']],
+ st:['Öl erhitzen, Hackfleisch portionenweise ca. 2 Min. anbraten, herausnehmen und salzen.','Hitze reduzieren. Zwiebel, Knoblauch, Bohnen, Mais, Tomaten und Chili ca. 5 Min. braten.','Fleisch zurückgeben, mit Bouillon ablöschen, aufkochen und würzen.','Zugedeckt bei mittlerer Hitze ca. 1 Std. schmoren. Dazu passen Reis oder Tortillas.']},
+{id:'curryreis',n:'Curry-Reis-One-Pot',t:'m',min:30,k:555,p:48,s:LF,u:'https://little.fooby.ch/de/rezepte/19586/curry-reis-one-pot',
+ ing:[['Bundzwiebeln mit Grün',0.5,'Stk','bzw'],['Rüebli',0.5,'Stk','rue'],['Äpfel',0.5,'Stk','apf'],['Petersilie',0.125,'Bund','pet'],['Pouletbrüstli',150,'g','pou'],['Öl zum Braten',0,'','oel',5],['Salz',0,'','gew'],['Milder Curry',0.5,'EL','cur',3],['Milch',75,'ml','mil'],['Gemüsebouillon',75,'ml','bou'],['Wildreismix',62.5,'g','rei'],['Ananaswürfel',82.5,'g','ana']],
+ st:['Zwiebeln in Ringe schneiden, Rüebli schälen, Äpfel entkernen und beides in ca. 2 cm grosse Stücke schneiden. Petersilie fein schneiden.','Poulet in Stücke schneiden, portionenweise im heissen Öl anbraten, herausnehmen und salzen.','Hitze reduzieren, Zwiebeln, Rüebli und Äpfel andämpfen. Fleisch zurückgeben, Curry darüberstreuen, Milch und Bouillon dazugiessen.','Reis einrühren und zugedeckt ca. 20 Min. köcheln.','Ananas unterrühren und mit Petersilie bestreut servieren.']},
+{id:'dal',n:'Tomaten-Kokos-Dal',t:'m',min:25,k:550,p:25,s:MG,u:'https://migusto.migros.ch/de/rezepte/tomaten-kokos-dal/9476276',
+ ing:[['Zwiebel',0.25,'Stk','zwi'],['Kokosöl',0.25,'EL','oel',4],['Madras-Curry',0.5,'EL','cur',3],['Salz',0,'','gew'],['Rote Linsen',75,'g','lin'],['Gehackte Tomaten (Dose)',100,'g','pel'],['Vegane Bouillon',150,'ml','bou'],['Kokosmilch',100,'ml','kok'],['Kokosflocken',5,'g','kfl'],['Koriander',0.125,'Bund','kor'],['Limette',0.25,'Stk','lim']],
+ st:['Zwiebel hacken und im Öl glasig dünsten. Mit Curry bestäuben und salzen.','Linsen kurz mitdünsten. Tomaten, Bouillon und ¾ der Kokosmilch dazugeben und ca. 15 Min. weich köcheln.','Kokosflocken in einer beschichteten Pfanne leicht rösten. Koriander grob hacken, Limette in Stücke schneiden.','Dal mit Salz und Curry abschmecken, mit restlicher Kokosmilch, Koriander, Kokosflocken und Limette servieren.']},
+{id:'bkdal',n:'Blumenkohl-Linsen-Dal',t:'m',min:25,k:350,p:22,s:MG,u:'https://migusto.migros.ch/de/rezepte/blumenkohl-linsen-dal/114600',
+ ing:[['Blumenkohl',150,'g','blu'],['Zwiebel (gross)',0.25,'Stk','zwi'],['Ghee oder Öl',0.5,'EL','oel',8],['Madras-Curry',0.75,'TL','cur',2],['Rote Linsen',50,'g','lin'],['Gehackte Tomaten (Dose)',100,'g','pel'],['Gemüsebouillon',125,'ml','bou'],['Joghurt nature',45,'g','jog'],['Koriander',0.125,'Bund','kor']],
+ st:['Blumenkohl in kleine Röschen teilen, Zwiebel fein hacken.','Ghee erhitzen, Zwiebel andünsten. Curry darüberstäuben und kurz mitdünsten.','Blumenkohl und Linsen dazugeben, mit Tomaten ablöschen und Bouillon dazugiessen. Ca. 15 Min. bei mittlerer Hitze köcheln.','Koriander darüberzupfen und mit Joghurt servieren. Dazu passt Reis oder Fladenbrot.']},
+{id:'aelpler',n:'Älplermagronen mit Milch',t:'m',min:30,k:544,p:23,s:SM,u:sm('LM201210_85/aelplermagronen-mit-milch'),
+ ing:[['Festkochende Kartoffeln, gewürfelt',100,'g','kar'],['Magronen oder Hörnli',62.5,'g','tei'],['Milch',175,'ml','mil'],['Bouillonwürfel',0.25,'Stk','bou',5],['Wasser',75,'ml',''],['Bergkäse oder Gruyère, gerieben',37.5,'g','kae'],['Salz, Pfeffer, Muskat',0,'','gew'],['Zwiebeln, in Ringen',0.5,'Stk','zwi'],['Mehl',0.25,'EL','meh',3],['Bratbutter',0,'','bbu',5]],
+ st:['Milch und Wasser erhitzen, Bouillon darin auflösen.','Kartoffeln und Teigwaren dazugeben und unter Rühren 15–20 Min. garen. Bei Bedarf Wasser nachgiessen, damit es sämig bleibt.','Käse untermischen und würzen.','Zwiebelringe im Mehl wenden, in Bratbutter knusprig braten und über die Magronen geben.']},
+{id:'fajitas',n:'Fajitas mit Poulet und Joghurtsauce',t:'m',min:20,k:592,p:32,s:SM,u:'https://www.swissmilk.ch/de/rezepte/LM201205_85/wraps-mit-poulet-und-joghurtsauce/',
+ ing:[['Tortillas',2,'Stk','tor'],['Rahmjoghurt nature',45,'g','jog'],['Pouletgeschnetzeltes',100,'g','pou'],['Bratbutter',0,'','bbu',5],['Salz, Pfeffer, Curry',0,'','gew'],['Maiskörner, abgetropft',71,'g','mai'],['Rote Peperoni, gewürfelt',0.5,'Stk','pep'],['Eisbergsalat, in Streifen',0.0625,'Stk','sal']],
+ st:['Tortillas zugedeckt im Ofen bei 80 °C warm halten.','Joghurt mit Salz und Pfeffer zu einer Sauce verrühren.','Poulet in heisser Bratbutter rundum kräftig anbraten, mit Salz, Pfeffer und Curry würzen.','Mais, Peperoni und Salat mischen. Alles in die Tortillas füllen und einrollen.']},
+{id:'lachs',n:'Lachspäckli auf Kartoffeln',t:'m',min:35,s:FB,u:fb('10820/lachspaeckli-auf-kartoffeln'),
+ ing:[['Olivenöl',0.25,'EL','oel',4],['Grobkörniger Senf',0.5,'EL','sen',8],['Salz, Pfeffer',0,'','gew'],['Festkochende Kartoffeln',200,'g','kar'],['Lachsfilet ohne Haut',150,'g','lac'],['Lattichblätter (gross)',2,'Blätter','lat',0.25]],
+ st:['Öl, Senf und Salz verrühren. Kartoffeln schälen, ca. 2 mm dünn dazuhobeln und mischen.','Kartoffeln auf einem Blech mit Backpapier verteilen, ca. 15 Min. bei 220 °C backen.','Dicke Blattrippen des Lattichs flach schneiden. Lachs würzen und in je zwei Blätter einwickeln.','Päckli auf die Kartoffeln legen und ca. 15 Min. fertig backen.']},
+{id:'thonsalat',n:'Thonsalat mit Kidneybohnen',t:'m',g:'salat',min:20,k:669,p:48,s:FB,u:fb('16251/thonsalat'),
+ ing:[['Aceto balsamico',1,'EL','ess',15],['Olivenöl',1.5,'EL','oel',15],['Knoblauch, gepresst',0.5,'Zehe','kno'],['Salz, Pfeffer',0,'','gew'],['Gemischter Blattsalat',50,'g','bls'],['Kidneybohnen, abgetropft',145,'g','kid'],['Cherry-Tomaten',100,'g','tom'],['Thon in Öl, zerzupft',77.5,'g','tho'],['Zwiebel, in Streifen',0.5,'Stk','zwi'],['Oliven',25,'g','oli']],
+ st:['Aceto, Öl, Knoblauch, Salz und Pfeffer in einer Schüssel verrühren.','Salat, Bohnen, Tomaten, Thon, Zwiebel und Oliven dazugeben und mischen.']},
+{id:'fusilli',n:'Tomaten-Fusilli-One-Pot',t:'m',min:15,k:521,p:21,s:FB,u:fb('19660/tomaten-fusilli-one-pot'),
+ ing:[['Olivenöl',0.5,'EL','oel',8],['Knoblauch, in Scheibchen',0.5,'Zehe','kno'],['Cherry-Tomaten, halbiert',200,'g','tom'],['Teigwaren, z. B. Fusilli',100,'g','tei'],['Wasser',225,'ml',''],['Salz',0,'','gew'],['Basilikum',0.5,'Bund','bas'],['Parmesan, gerieben',10,'g','par']],
+ st:['Öl erwärmen, Knoblauch kurz andämpfen.','Tomaten und Teigwaren dazugeben, Wasser dazugiessen, mischen. Aufkochen und salzen.','Zugedeckt unter gelegentlichem Rühren köcheln, bis die Teigwaren al dente sind.','Basilikum und Parmesan untermischen.']},
+{id:'fried',n:'Fried Rice mit Rührei',t:'m',min:35,k:424,p:17,s:SM,u:sm('SM2021_DIVE_42/fried-rice'),
+ ing:[['Eier',1,'Stk','eie'],['Milch oder Rahm',2,'EL','mil',30],['Bratbutter',0,'','bbu',8],['Gemüse nach Saison, in Streifen',137.5,'g','gmx'],['Knoblauch, in Scheiben',0.25,'Zehe','kno'],['Zwiebel, gehackt',0.25,'Stk','zwi'],['Reis, gekocht und ausgekühlt (Rohgewicht)',50,'g','rei'],['Sojasauce',1,'EL','soj',15],['Essig',0.5,'EL','ess',8],['Petersilie oder Koriander',0.125,'Bund','kor'],['Gewürz, z. B. Curry',0.25,'EL','cur',2]],
+ st:['Eier mit Milch und Salz verquirlen, in Bratbutter zu Rührei stocken lassen, herausnehmen.','Gemüse in derselben Pfanne knackig garen, Knoblauch kurz mitdünsten, beiseitestellen.','Zwiebel in Bratbutter andünsten, den ausgekühlten Reis dazugeben und braten.','Gemüse und Rührei zurückgeben, mit Sojasauce, Essig, Gewürz und Kräutern abschmecken.']},
+{id:'cannellini',n:'Cannellini-Bohnensalat mit Thon',t:'m',g:'salat',min:35,k:631,p:64,s:FB,u:fb('29601/cannellini-bohnensalat-mit-thon'),
+ ing:[['Weissweinessig',1,'EL','ess',15],['Olivenöl',1.5,'EL','oel',15],['Salz, Pfeffer',0,'','gew'],['Cannellini-Bohnen, abgetropft',217,'g','can'],['Rosa Thon in Salzwasser',100,'g','tho'],['Tomaten, in Stücken',125,'g','tom'],['Basilikum',0.25,'Bund','bas'],['Glattblättrige Petersilie',0.25,'Bund','pet']],
+ st:['Essig, Öl, Salz und Pfeffer in einer Schüssel verrühren.','Bohnen, Thon, Tomaten und Kräuter dazugeben und mischen.']},
+// ---------- Fleisch ----------
+{id:'zuercher',n:'Zürcher Geschnetzeltes',t:'m',min:30,k:443,p:32,s:FB,u:fb('9137/zuercher-geschnetzeltes'),
+ ing:[['Bratbutter',0,'','bbu',5],['Kalbsplätzli, in feinen Streifen',100,'g','kal'],['Kalbsnierli, in feinen Streifen',50,'g','kal'],['Weissmehl',0.25,'EL','meh',3],['Salz, Pfeffer',0,'','gew'],['Butter',0.25,'EL','but',4],['Champignons, in Scheibchen',50,'g','cha'],['Zwiebel, fein gehackt',0.125,'Stk','zwi'],['Weisswein',25,'ml','wei'],['Vollrahm',50,'ml','rah'],['Fleischbouillon',25,'ml','bou'],['Maizena',0.25,'EL','mst',3],['Petersilie, gehackt',0.05,'Bund','pet']],
+ st:['Fleisch und Nierli portionenweise in heisser Bratbutter kurz anbraten, mit Mehl bestäuben, würzen und herausnehmen.','In derselben Pfanne Butter erwärmen, Champignons und Zwiebel andämpfen, Wein dazugiessen und auf die Hälfte einköcheln.','Rahm, Bouillon und Maizena gut verrühren, dazugiessen und unter Rühren ca. 3 Min. kochen.','Fleisch zurückgeben, nur noch heiss werden lassen, abschmecken und mit Petersilie bestreuen. Dazu passt Rösti.']},
+{id:'ghackets',n:'Ghackets mit Hörnli',t:'m',min:40,k:741,p:45,s:FB,u:fb('10729/ghackets-mit-hoernli'),
+ ing:[['Hackfleisch (Rind)',125,'g','hac'],['Bratbutter',0,'','bbu',5],['Zwiebel, fein gehackt',0.25,'Stk','zwi'],['Rüebli, in Würfeli',0.25,'Stk','rue'],['Knollensellerie, in Würfeli',25,'g','sel'],['Tomatenpüree',0.75,'EL','tpu',12],['Rotwein',62.5,'ml','wei'],['Fleischbouillon',62.5,'ml','bou'],['Paprika, Lorbeer, Thymian, Salz, Pfeffer',0,'','gew'],['Hörnli',125,'g','tei']],
+ st:['Hackfleisch portionenweise in Bratbutter je ca. 3 Min. anbraten, herausnehmen.','Zwiebel, Rüebli und Sellerie andämpfen, Tomatenpüree kurz mitdämpfen.','Wein und Bouillon dazugiessen, Paprika, Lorbeer, Thymian und Fleisch beigeben, aufkochen und zugedeckt köcheln, würzen.','Hörnli in Salzwasser al dente kochen, abtropfen und mit dem Ghackten servieren.']},
+{id:'hoernligratin',n:'Hörnli-Hackfleisch-Gratin',t:'m',min:70,k:942,p:57,s:FB,u:fb('16573/hoernli-hackfleisch-gratin'),
+ ing:[['Hörnli',87.5,'g','tei'],['Öl',0.25,'EL','oel',4],['Hackfleisch (Rind)',125,'g','hac'],['Salz, Pfeffer',0,'','gew'],['Zwiebel, fein gehackt',0.25,'Stk','zwi'],['Knoblauch, gepresst',0.25,'Zehe','kno'],['Tomatenpüree',0.75,'EL','tpu',12],['Rindsbouillon',100,'ml','bou'],['Raclettekäse, in Würfeli',75,'g','rac'],['Säuerlicher Apfel, in Schnitzen',0.5,'Stk','apf']],
+ st:['Hörnli ca. 4 Min. in Salzwasser vorkochen, abtropfen und in eine gefettete Gratinform (ca. 2 l) geben.','Hackfleisch im heissen Öl anbraten, würzen und herausnehmen. Zwiebel, Knoblauch und Tomatenpüree andämpfen.','Bouillon dazugiessen, aufkochen, Fleisch zurückgeben, über die Hörnli geben und mischen.','Käse und Apfelschnitze darauf verteilen und im vorgeheizten Ofen goldbraun gratinieren.']},
+{id:'gemuesehoernli',n:'Ghackets mit Gemüsehörnli',t:'m',min:45,k:672,p:36,s:FB,u:fb('25100/ghackets-mit-gemuesehoernli'),
+ ing:[['Hörnli',62.5,'g','tei'],['Olivenöl',0.25,'EL','oel',4],['Hackfleisch (Rind und Schwein)',100,'g','hac'],['Salz, Pfeffer',0,'','gew'],['Zwiebel, fein gehackt',0.25,'Stk','zwi'],['Tomatenpüree',0.75,'EL','tpu',12],['Zucchetti, in Stücken',100,'g','zuc'],['Tomaten, in Würfeli',125,'g','tom'],['Rüebli, grob gerieben',0.25,'Stk','rue']],
+ st:['Pasta al dente kochen, dabei ca. 3 dl Kochwasser auffangen. Pasta mit Öl mischen und warm stellen.','Hackfleisch in Öl anbraten und würzen. Zwiebel und Tomatenpüree kurz mitdämpfen.','Zucchetti, Tomaten und Rüebli dazugeben, Pastawasser dazugiessen, aufkochen und köcheln lassen.','Mit den Hörnli mischen und anrichten.']},
+{id:'romanesco',n:'Hörnli mit Romanesco und Ghackets',t:'m',min:30,k:679,p:31,s:FB,u:fb('26045/hoernli-mit-romanesco-und-ghackets'),
+ ing:[['Öl zum Braten',0,'','oel',4],['Hackfleisch (Rind)',75,'g','hac'],['Salz, Pfeffer',0,'','gew'],['Weissmehl',0.25,'EL','meh',3],['Zwiebel, gehackt',0.5,'Stk','zwi'],['Knoblauch, fein gehackt',0.5,'Zehe','kno'],['Romanesco, in Röschen',100,'g','rom'],['Tomatenpüree',0.5,'EL','tpu',8],['Thymian',1.5,'Zweiglein','kra',0.15],['Portwein',75,'ml','wei'],['Fleischbouillon',100,'ml','bou'],['Hörnli',100,'g','tei']],
+ st:['Hackfleisch in wenig Öl anbraten, würzen, mit Mehl bestäuben und herausnehmen.','Zwiebel, Knoblauch und Romanesco andämpfen, Tomatenpüree und Thymian kurz mitdämpfen.','Mit Portwein und Bouillon ablöschen, Fleisch zurückgeben und köcheln, bis der Romanesco weich ist. Abschmecken.','Hörnli in Salzwasser al dente kochen, abtropfen und mit der Sauce anrichten.']},
+{id:'mexhoernli',n:'Mexikanische Sommerhörnli',t:'m',min:45,k:652,p:36,s:FB,u:fb('18200/mexikanische-sommerhoernli-'),
+ ing:[['Öl zum Braten',0,'','oel',4],['Hackfleisch (Rind)',100,'g','hac'],['Salz, Pfeffer, Chilipulver',0,'','gew'],['Rote Peperoni',0.25,'Stk','pep'],['Rote Zwiebel',0.25,'Stk','zwi'],['Knoblauch',0.5,'Zehe','kno'],['Eingelegte Jalapeños',7.5,'g','chi',0.25],['Cherry-Tomaten',125,'g','tom'],['Kidneybohnen',54,'g','kid'],['Maiskörner',37.5,'g','mai'],['Gemüsebouillon',25,'ml','bou'],['Hörnli',62.5,'g','tei'],['Tortilla-Chips',7.5,'g','tch'],['Koriander',1,'Zweiglein','kor',0.05],['Limette',0.25,'Stk','lim']],
+ st:['Hackfleisch portionenweise in Öl ca. 2 Min. braten, herausnehmen und würzen.','Peperoni, Zwiebel, Knoblauch und Jalapeños andämpfen. Tomaten, Bohnen, Mais, Gewürze und Bouillon dazugeben und köcheln.','Hörnli al dente kochen, abtropfen und mit Sauce und Fleisch mischen.','Mit Tortilla-Chips, Koriander und Limette anrichten.']},
+{id:'cervelat',n:'Hörnli-Cervelat-One-Pot',t:'m',min:35,k:903,p:39,s:LF,u:'https://little.fooby.ch/de/rezepte/19571/hoernli-cervelat-one-pot-',
+ ing:[['Rüebli',0.75,'Stk','rue'],['Champignons',62.5,'g','cha'],['Cervelat',1,'Stk','cer'],['Hörnli',87.5,'g','tei'],['Maiskörner (Dose)',71,'g','mai'],['Gehackte Tomaten (Dose)',100,'g','pel'],['Fleischbouillon',175,'ml','bou'],['Pfeffer',0,'','gew'],['Petersilie',0.5,'Zweiglein','pet',0.05],['Saurer Halbrahm',50,'g','cfr'],['Gruyère, gerieben',20,'g','kae']],
+ st:['Rüebli in feine Scheiben schneiden, Champignons vierteln, Cervelats schälen, längs halbieren und in Scheiben schneiden.','Teigwaren mit Rüebli, Pilzen und Cervelats in eine grosse Pfanne geben. Mais abspülen und mit den Tomaten beigeben, Bouillon dazugiessen und aufkochen.','Zugedeckt unter gelegentlichem Rühren köcheln, bis die Teigwaren al dente sind, pfeffern.','Mit Sauerrahm, Käse und Petersilie anrichten.']},
+{id:'stroganoff',n:'Rinds-Stroganoff',t:'m',min:30,k:375,p:30,s:FB,u:fb('9940/rinds-stroganoff'),
+ ing:[['Rindshuft, am Stück',125,'g','rin'],['Erdnussöl',0.5,'EL','oel',8],['Salz, Pfeffer, Paprika edelsüss',0,'','gew'],['Zwiebeln',0.5,'Stk','zwi'],['Rote Peperoni',0.5,'Stk','pep'],['Champignons',62.5,'g','cha'],['Fleischbouillon',50,'ml','bou'],['Maizena',0.375,'TL','mst',1],['Vollrahm',25,'ml','rah'],['Essiggurken',25,'g','egu']],
+ st:['Fleisch in ca. 1½ cm grosse Würfel schneiden, im heissen Öl rundum ca. 2 Min. anbraten, herausnehmen und würzen.','Zwiebeln hacken, Peperoni in Streifen und Champignons in Scheiben schneiden. Mit Paprika in Öl ca. 5 Min. andämpfen.','Bouillon dazugiessen und aufkochen. Maizena mit dem Rahm anrühren, dazugiessen und köcheln.','Fleisch zurückgeben, nur noch heiss werden lassen und mit Essiggurken servieren. Dazu passen Nudeln oder Reis.']},
+{id:'bramata',n:'Bramata mit Rindsgeschnetzeltem',t:'m',min:45,k:693,p:44,s:FB,u:fb('22378/bramata-mit-rindsgeschnetzeltem-'),
+ ing:[['Grobkörniger Maisgriess (Bramata)',62.5,'g','mgr'],['Wasser, Salz',0,'','gew'],['Parmesan',20,'g','par'],['Maiskörner, abgetropft',75,'g','mai'],['Crème fraîche',45,'g','cfr'],['Öl zum Braten',0,'','oel',4],['Geschnetzeltes Rindfleisch',125,'g','rin'],['Rote Zwiebel, fein gehackt',0.25,'Stk','zwi'],['Knoblauch, gepresst',0.5,'Zehe','kno'],['Tomatenpüree',0.5,'EL','tpu',8],['Rotwein',50,'ml','wei'],['Rindsbouillon',62.5,'ml','bou']],
+ st:['Wasser aufkochen, salzen, Maisgriess einrühren und bei kleinster Hitze ca. 40 Min. unter gelegentlichem Rühren zu einem dicken Brei köcheln.','Parmesan, Maiskörner und die Hälfte der Crème fraîche darunterziehen.','Fleisch portionenweise in Öl anbraten, würzen, herausnehmen. Zwiebel, Knoblauch und Tomatenpüree andämpfen, mit Wein und Bouillon ablöschen und einkochen.','Restliche Crème fraîche einrühren, Fleisch zurückgeben und mit der Bramata anrichten.']},
+{id:'lasagne',n:'Lasagne al forno',t:'m',min:110,k:612,p:34,s:FB,u:fb('14229/lasagne-al-forno'),
+ ing:[['Öl zum Anbraten',0,'','oel',3],['Hackfleisch (Rind)',100,'g','hac'],['Zwiebeln, fein gehackt',0.33,'Stk','zwi'],['Knoblauch, gepresst',0.33,'Zehe','kno'],['Tomatenpüree',0.67,'EL','tpu',11],['Rüebli, in Würfeli',0.33,'Stk','rue'],['Stangensellerie, in Würfeli',33,'g','sel'],['Rotwein',50,'ml','wei'],['Fleischbouillon',50,'ml','bou'],['Thymian, Salz, Pfeffer',0,'','gew'],['Butter',0.5,'EL','but',7],['Weissmehl',0.5,'EL','meh',5],['Milch',100,'ml','mil'],['Lasagneblätter',2.5,'Stk','las',50],['Parmesan, gerieben',13,'g','par']],
+ st:['Fleisch portionenweise in Öl anbraten, herausnehmen. Zwiebeln, Knoblauch und Tomatenpüree andämpfen, Gemüse ca. 2 Min. mitdämpfen, Fleisch zurückgeben.','Wein und Bouillon dazugiessen, aufkochen, Thymian beigeben und zugedeckt ca. 30 Min. schmoren, würzen.','Für die Béchamel Butter schmelzen, Mehl andünsten, Milch einrühren, aufkochen und würzen.','Sauce, Lasagneblätter und Béchamel lagenweise in eine gefettete Form (ca. 2½ l) schichten, mit Parmesan bestreuen und im vorgeheizten Ofen backen.']},
+{id:'onepotlasagne',n:'One-Pot-Lasagne',t:'m',min:40,k:483,p:41,s:FB,u:fb('26238/one-pot-lasagne'),
+ ing:[['Öl zum Anbraten',0,'','oel',4],['Hackfleisch (Rind)',150,'g','hac'],['Salz, Pfeffer, Basilikum, Oregano',0,'','gew'],['Zwiebel, fein gehackt',0.25,'Stk','zwi'],['Knoblauch, fein gehackt',0.5,'Zehe','kno'],['Rüebli, in Würfeli',0.35,'Stk','rue'],['Gehackte Tomaten (Dose)',100,'g','pel'],['Lasagneblätter',1.5,'Stk','las',30],['Gemüsebouillon',50,'ml','bou'],['Geriebener Käse',12.5,'g','par']],
+ st:['Hackfleisch in Öl anbraten und würzen. Zwiebel, Knoblauch und Rüebli kurz mitdämpfen.','Tomaten und Kräuter dazugeben und mischen.','Lasagneblätter in Stücke brechen, darauf verteilen, Bouillon darübergiessen und zugedeckt bei mittlerer Hitze köcheln, bis die Blätter weich sind.','Mit Käse bestreuen und servieren.']},
+{id:'schinkentoast',n:'Käse-Schinken-Toasts mit Spiegelei',t:'m',min:20,k:694,p:39,s:SM,u:'https://www.swissmilk.ch/de/rezepte/LM201512_72_B/kaese-schinken-toasts-mit-spiegelei/',
+ ing:[['Zopf- oder Toastbrot',4,'Scheiben','toa',100],['Weiche Kräuterbutter',19,'g','but'],['Schinkentranchen',50,'g','sci'],['Gruyère, geraffelt',25,'g','kae'],['Butter',0,'','but',3],['Eier',2,'Stk','eie'],['Salz, Pfeffer',0,'','gew']],
+ st:['Brotscheiben mit Kräuterbutter bestreichen. Die Hälfte mit Schinken und Käse belegen und mit den übrigen Scheiben zudecken.','Auf einem Blech mit Backpapier im auf 220 °C vorgeheizten Ofen 5–7 Min. backen.','Eier in wenig Butter zu Spiegeleiern braten und würzen.','Toasts mit den Spiegeleiern servieren.']},
+{id:'roestiflamm',n:'Rösti-Flammkuchen',t:'m',min:55,s:SM,u:sm('SM2025_DIVE_15/roesti-flammkuchen'),
+ ing:[['Gschwellti vom Vortag, grob geraffelt',250,'g','kar'],['Bratbutter',0.75,'EL','bbu',10],['Salz, Pfeffer',0,'','gew'],['Speisestärke',0.75,'EL','mst',8],['Crème fraîche',50,'g','cfr'],['Reibkäse',15,'g','kae'],['Zwiebel, in Ringen',0.25,'Stk','zwi'],['Speckwürfeli',40,'g','spe'],['Schnittlauch',0.1,'Bund','sch']],
+ st:['Ofen auf 200 °C Heissluft vorheizen. Kartoffeln mit Bratbutter, Salz, Pfeffer und Stärke mischen.','Masse als 4 runde Fladen auf zwei Bleche mit Backpapier verteilen.','Mit Crème fraîche bestreichen, Käse, Zwiebelringe und Speck darauf verteilen.','Im Ofen backen, bis Boden und Belag knusprig sind (Zeiten im Originalrezept). Mit Schnittlauch bestreuen.']},
+{id:'roestipizza',n:'Schnelle Rösti-Pizza',t:'m',min:25,k:370,p:19,s:SM,u:sm('SM2024_FAMI_05/schnelle-roesti-pizza'),
+ ing:[['Rösti (fixfertig)',125,'g','rfx'],['Tomaten- oder Pizzasauce',37.5,'ml','pel'],['Champignons, in Scheiben',15,'g','cha'],['Schinkentranchen, zerzupft',20,'g','sci'],['Cherrytomaten',25,'g','tom'],['Pizzakäse',37.5,'g','moz'],['Basilikum',0.125,'Bund','bas'],['Pfeffer',0,'','gew']],
+ st:['Ofen auf 210 °C vorheizen. Rösti aus der Packung auf ein Blech geben, in 8 Portionen teilen und rund flach drücken (ca. 1 cm hoch).','Mit Tomatensauce bestreichen, mit Champignons, Schinken, Tomaten und Käse belegen.','Im Ofen ca. 10 Min. backen.','Mit Basilikum und Pfeffer bestreuen. Dazu passt Salat.']},
+{id:'gerstensuppe',n:'Bündner Gerstensuppe',t:'m',g:'suppe',min:90,k:347,p:11,s:FB,u:fb('17674/buendner-gerstensuppe'),
+ ing:[['Butter',0.25,'EL','but',4],['Zwiebel, fein gehackt',0.25,'Stk','zwi'],['Lauch, in feinen Streifen',50,'g','lau'],['Rüebli, in Würfeli',0.5,'Stk','rue'],['Knollensellerie, in Würfeli',37.5,'g','sel'],['Bündnerfleisch, in Würfeli',12.5,'g','bue'],['Geschälte Rollgerste',20,'g','rge'],['Lorbeer, Salz, Pfeffer',0,'','gew'],['Fleischbouillon',250,'ml','bou'],['Vollrahm',50,'ml','rah'],['Schnittlauch',0.08,'Bund','sch']],
+ st:['Butter erwärmen, Zwiebel, Gemüse und Bündnerfleisch andämpfen.','Rollgerste kurz mitdünsten, Lorbeer und Bouillon dazugeben und aufkochen.','Zugedeckt bei kleiner Hitze ca. 1 Std. köcheln und würzen.','Rahm dazugiessen, nur noch heiss werden lassen und mit Schnittlauch servieren.']},
+{id:'gerstenmais',n:'Gersten-Mais-Suppe',t:'m',g:'suppe',min:80,k:430,p:13,s:FB,u:fb('23924/gersten-mais-suppe'),
+ ing:[['Butter',0.25,'EL','but',4],['Zwiebel, fein gehackt',0.25,'Stk','zwi'],['Lauch, in Streifen',25,'g','lau'],['Rüebli, in Würfeli',0.25,'Stk','rue'],['Knollensellerie, in Würfeli',25,'g','sel'],['Rollgerste',15,'g','rge'],['Maiskörner, abgetropft',70,'g','mai'],['Rindsbouillon',250,'ml','bou'],['Rahm',62.5,'ml','rah'],['Mostbröckli, in Würfeli',22.5,'g','bue'],['Salz, Pfeffer',0,'','gew']],
+ st:['Butter erwärmen, Zwiebel, Lauch, Rüebli und Sellerie ca. 3 Min. andämpfen.','Rollgerste ca. 5 Min. mitdünsten. Bouillon dazugiessen und zugedeckt köcheln, bis die Gerste weich ist.','Mais, Rahm und Mostbröckli beigeben, nur noch heiss werden lassen und würzen.']},
+// ---------- Geflügel ----------
+{id:'pouletspag',n:'Spaghetti mit Poulet und Erbsli',t:'m',min:30,s:FB,u:fb('14412/spaghetti-mit-poulet-und-erbsli'),
+ ing:[['Spaghetti',100,'g','tei'],['Geschnetzeltes Pouletfleisch',100,'g','pou'],['Öl zum Braten',0,'','oel',4],['Zwiebel, fein gehackt',0.25,'Stk','zwi'],['Knoblauch, fein gehackt',0.25,'Zehe','kno'],['Gehackte Tomaten (Dose)',100,'g','pel'],['Wasser',25,'ml',''],['Oregano, Salz, Pfeffer',0,'','gew'],['Tiefgekühlte Erbsli',25,'g','erb'],['Petersilie',0.125,'Bund','pet']],
+ st:['Spaghetti in Salzwasser al dente kochen, abtropfen und zugedeckt beiseitestellen.','Poulet portionenweise in Öl anbraten und herausnehmen.','Zwiebel und Knoblauch andämpfen, Tomaten, Wasser und Oregano dazugeben, aufkochen und würzen.','Erbsli und Poulet beigeben, heiss werden lassen und mit Spaghetti und Petersilie anrichten.']},
+{id:'kuerbisnuss',n:'Poulet auf Kürbis-Nuss-Gemüse',t:'m',min:90,k:551,p:40,s:FB,u:fb('18635/poulets-auf-kuerbis-nuss-gemuese'),
+ ing:[['Kürbis, in Schnitzen',150,'g','kue'],['Rote Zwiebel, in Schnitzchen',0.25,'Stk','zwi'],['Salz, Pfeffer',0,'','gew'],['Nussmischung, grob gehackt',12.5,'g','bnu'],['Butterflöckli',7.5,'g','but'],['Poulet (ganz)',375,'g','pga'],['Olivenöl',0.25,'EL','oel',4],['Honigsenf',0.5,'EL','sen',8]],
+ st:['Kürbis und Zwiebel auf einem Blech mit Backpapier verteilen, würzen, Nüsse und Butter darauf verteilen.','Poulets trocken tupfen. Öl und Senf verrühren, würzen und die Poulets damit bestreichen.','Poulets auf das Gemüse legen und ca. 45 Min. in der unteren Hälfte des auf 200 °C vorgeheizten Ofens braten.','Mit Alufolie abdecken, 15 Min. fertig braten, tranchieren und mit dem Gemüse servieren.']},
+{id:'tandoori',n:'Ganzes Tandoori-Poulet',t:'m',min:65,k:546,p:36,s:FB,u:fb('17548/ganzes-tandoori-poulet'),
+ ing:[['Erdnussöl',0.5,'EL','oel',8],['Tandooripaste',0.75,'EL','tan',12],['Salz, Cayennepfeffer',0,'','gew'],['Poulet (ganz)',275,'g','pga'],['Griechischer Joghurt nature',75,'g','gjo'],['Mandelblättchen, geröstet',17.5,'g','man'],['Ingwer, fein gerieben',1,'g','ing']],
+ st:['Öl, Tandooripaste und Salz verrühren. Poulet trocken tupfen, mit der Paste bestreichen und auf ein Blech mit Backpapier legen.','Ca. 50 Min. in der unteren Hälfte des auf 220 °C vorgeheizten Ofens braten.','Für die Sauce Joghurt, Mandeln, Ingwer, Salz und Cayenne verrühren.','Poulet tranchieren und mit der Sauce servieren.']},
+{id:'pouletstroganoff',n:'Poulet-Stroganoff mit Orangen',t:'m',min:30,s:FB,u:fb('9261/'),
+ ing:[['Bio-Orangen',0.5,'Stk','ora'],['Bratbutter',0,'','bbu',5],['Geschnetzeltes Pouletfleisch',150,'g','pou'],['Salz, Paprika',0,'','gew'],['Hühnerbouillon',25,'ml','bou'],['Saucen-Halbrahm',50,'ml','hrh'],['Ketchup',0.5,'EL','ket',10],['Zwiebel, in Schnitzen',0.25,'Stk','zwi']],
+ st:['Wenig Orangenschale abreiben. Orangen schälen, in Stücke schneiden und den Saft auffangen.','Poulet portionenweise in heisser Bratbutter ca. 3 Min. braten, herausnehmen und würzen.','Bouillon, Rahm und Ketchup in derselben Pfanne aufkochen, Zwiebel beigeben und zugedeckt ca. 4 Min. köcheln, würzen.','Orangen, Schale, Saft und Poulet beigeben und nur noch heiss werden lassen.']},
+{id:'quinoabowl',n:'Quinoa-Bowl mit Poulet',t:'m',g:'salat',min:30,k:444,p:25,s:FB,u:fb('20325/quinoa-bowl-'),
+ ing:[['Quinoa',62.5,'g','qui'],['Salz',0,'','gew'],['Pouletbrüstli',50,'g','pou'],['Senf',0.25,'EL','sen',4],['Bratbutter',0,'','bbu',3],['Bio-Orange (Schale und Saft)',0.25,'Stk','ora'],['Olivenöl',0.25,'EL','oel',4],['Zimt',0,'','gew'],['Gemischter Blattsalat',50,'g','bls'],['Gesalzene, geröstete Mandeln',12.5,'g','man'],['Bio-Orange, in Schnitzen',0.25,'Stk','ora']],
+ st:['Quinoa in siedendem Wasser zugedeckt ca. 15 Min. knapp weich köcheln und salzen.','Poulet würzen, mit Senf bestreichen und in Bratbutter braten. Kurz vor dem Servieren in Tranchen schneiden.','Orangenschale und -saft mit Öl und Zimt zu einer Sauce verrühren.','Salat, Sauce und Mandeln mit dem Quinoa mischen, in Bowls geben, Poulet und Orangenschnitze darauf anrichten.']},
+{id:'traubensalat',n:'Poulet-Traubensalat',t:'m',g:'salat',min:30,k:450,p:49,s:FB,u:fb('26845/poulet-traubensalat'),
+ ing:[['Gemüsebouillon',200,'ml','bou'],['Pouletbrüstli',150,'g','pou'],['Senf',1,'TL','sen',5],['Griechischer Joghurt nature',75,'g','gjo'],['Salz, Pfeffer',0,'','gew'],['Kresse',12.5,'g','kra',0.25],['Kernarme Trauben, halbiert',100,'g','trb'],['Parmesan am Stück, in Würfeli',25,'g','par']],
+ st:['Bouillon aufkochen, Hitze reduzieren, Poulet beigeben und knapp unter dem Siedepunkt ca. 15 Min. ziehen lassen.','Poulet in der Bouillon etwas abkühlen lassen, herausnehmen und mit zwei Gabeln zerzupfen.','Senf, Joghurt, Salz und Pfeffer zu einer Sauce verrühren.','Poulet, Kresse und Trauben mit der Sauce mischen, anrichten und Parmesan darauf verteilen.']},
+{id:'asiapfanne',n:'Asiatische Poulet-Gemüse-Pfanne',t:'m',min:15,k:230,p:27,s:MG,u:'https://migusto.migros.ch/de/rezepte/asiatische-poulet-gemuese-pfanne/19507250',
+ ing:[['Pouletgeschnetzeltes',100,'g','pou'],['Salz',0,'','gew'],['Erdnussöl',1,'EL','oel',10],['Asia-Gemüsemischung',62.5,'g','gmx'],['Maisstärke',0.375,'TL','mst',1],['Sambal Oelek',0.5,'TL','sam',3],['Sojasauce',0.75,'EL','soj',11],['Bouillon',50,'ml','bou'],['Koriander, nach Belieben',0.125,'Bund','kor']],
+ st:['Poulet salzen und in der Hälfte des Öls im Wok portionenweise je ca. 3 Min. anbraten, herausheben und warm halten.','Restliches Öl erhitzen und das Gemüse kurz rührbraten.','Maisstärke mit Sambal Oelek, Sojasauce und Bouillon verrühren, dazugiessen und aufkochen.','Poulet zurückgeben und mit Koriander bestreuen. Dazu passt Reis.']},
+{id:'krautstiel',n:'Krautstiel-Poulet-Pfanne',t:'m',min:25,k:260,p:30,s:MG,u:'https://migusto.migros.ch/de/rezepte/krautstiel-poulet-pfanne',
+ ing:[['Poulet-Minifilets',100,'g','pou'],['Krautstiel',112,'g','ksp'],['Zwiebel',0.25,'Stk','zwi'],['Salz, Pfeffer',0,'','gew'],['Rapsöl',0.5,'EL','oel',5],['Mehl',0.5,'EL','meh',5],['Bouillon',75,'ml','bou'],['Weisswein',25,'ml','wei'],['Milder Senf',0.75,'EL','sen',12],['Saurer Halbrahm',0.5,'EL','cfr',8]],
+ st:['Poulet würzen. Öl erhitzen und Fleisch, Krautstielstängel und Zwiebel ca. 2 Min. braten.','Mit Mehl bestäuben, mit Bouillon und Wein ablöschen und aufkochen.','Krautstielblätter beigeben und kurz mitköcheln.','Senf und Sauerrahm einrühren und abschmecken.']},
+{id:'kaesethymian',n:'Poulet mit Käse-Thymian-Sauce',t:'m',min:30,s:MG,u:'https://migusto.migros.ch/de/rezepte/poulet-mit-kaese-thymian-sauce',
+ ing:[['Schalotte',0.25,'Stk','zwi'],['Knoblauch',0.5,'Zehe','kno'],['Champignons',37.5,'g','cha'],['Rapsöl',0.5,'EL','oel',5],['Pouletbrüstchen',170,'g','pou'],['Salz, Pfeffer',0,'','gew'],['Mehl',0.25,'EL','meh',3],['Thymian',1,'Zweig','kra',0.1],['Geflügelbouillon',62.5,'ml','bou'],['Rahm',62.5,'ml','rah'],['Sbrinz, gerieben',12.5,'g','par']],
+ st:['Schalotte und Knoblauch hacken, Pilze in Scheiben schneiden.','Öl erhitzen, Poulet ca. 5 Min. rundum anbraten, herausnehmen und würzen.','Schalotte, Knoblauch und Pilze andünsten, mit Mehl bestäuben, Thymian, Bouillon und Rahm dazugeben und etwas einköcheln.','Käse einrühren, Poulet zurückgeben und in der Sauce gar ziehen lassen.']},
+{id:'ofenpoulet',n:'Pouletbrust im Ofen mit Tomaten',t:'m',min:35,s:MG,u:'https://migusto.migros.ch/de/rezepte/pouletbrust-im-ofen',
+ ing:[['Zitrone',0.25,'Stk','zit'],['Salbei',0.25,'Bund','kra'],['Knoblauch',1,'Zehe','kno'],['Olivenöl',1,'EL','oel',10],['Salz, Pfeffer',0,'','gew'],['Pouletbrüstchen',150,'g','pou'],['Cherrytomaten',175,'g','tom'],['Griechische Oliven',40,'g','oli']],
+ st:['Zitronenschale und -saft, Salbei und gehackten Knoblauch mit Öl, Salz und Pfeffer verrühren. Poulet damit bestreichen.','Grillpfanne erhitzen und das Poulet beidseitig ca. 3 Min. anbraten.','Poulet auf ein Blech mit Backpapier legen, Tomaten, Zitronenscheiben und Oliven dazulegen und mit restlicher Marinade beträufeln.','In der Ofenmitte ca. 15 Min. backen.']},
+{id:'kefen',n:'Reispfanne mit Kefen und Poulet',t:'m',min:35,k:540,p:46,s:MG,u:'https://migusto.migros.ch/de/rezepte/reispfanne-mit-kefen-und-poulet',
+ ing:[['Roter Camargue-Reis',65,'g','rei'],['Salz',0,'','gew'],['Maispoulardenbrüstchen',140,'g','pou'],['Kräuter, z. B. Oregano, Rosmarin',5,'g','kra',0.1],['Olivenöl',0.5,'EL','oel',5],['Tiefgekühlte Kefen',90,'g','kef'],['Butter',5,'g','but'],['Fleur de Sel, Pfeffer',0,'','gew']],
+ st:['Reis in Salzwasser ca. 20 Min. weich kochen, abgiessen und beiseitestellen.','Poulet in ca. 1 cm breite Streifen schneiden, Kräuter hacken.','Öl erhitzen, Poulet und Kefen ca. 2 Min. anbraten.','Reis, Butter und Kräuter dazugeben, mischen und würzen.']},
+// ---------- Fisch & Meeresfrüchte ----------
+{id:'egli',n:'Eglifilets mit knusprigen Kräutern',t:'m',min:30,k:443,p:32,s:FB,u:fb('16287/eglifilets-mit-knusprigen-kraeutern'),
+ ing:[['Festkochende Kartoffeln, halbiert',200,'g','kar'],['Eglifilets ohne Haut',150,'g','fis'],['Salz, Pfeffer',0,'','gew'],['Weissmehl',0.5,'EL','meh',5],['Bratbutter',0.5,'EL','bbu',7],['Kerbel, Basilikum, Petersilie, Dill',1,'Bund','kra']],
+ st:['Kartoffeln in Salzwasser offen bei mittlerer Hitze weich kochen. Teller im Ofen bei 60 °C vorwärmen.','Fischfilets würzen, mit Mehl bestäuben und portionenweise in Bratbutter beidseitig kurz braten, warm stellen.','Kräuter in derselben Pfanne kurz knusprig braten.','Fisch mit Kartoffeln anrichten und die Kräuter darüber verteilen.']},
+{id:'lachsforelle',n:'Lachsforelle mit Senfsauce und Linsen',t:'m',min:45,k:695,p:53,s:FB,u:fb('19185/lachsforellenfilets-mit-senfsauce'),
+ ing:[['Beluga-Linsen',50,'g','bel'],['Wasser',125,'ml',''],['Jungspinat',37.5,'g','jsp'],['Salz, Pfeffer',0,'','gew'],['Butter',0.25,'EL','but',4],['Zwiebel und Knoblauch',0.25,'Stk','zwi'],['Lachsforellenfilet ohne Haut',200,'g','lfo'],['Bratbutter',0,'','bbu',5],['Bio-Zitrone, in Scheiben',0.25,'Stk','zit'],['Weisswein',12.5,'ml','wei'],['Vollrahm',50,'ml','rah'],['Grobkörniger Senf',0.5,'EL','sen',8]],
+ st:['Butter erwärmen, Zwiebel und Knoblauch andämpfen. Linsen und Wasser dazugeben, aufkochen und offen ca. 15 Min. knapp weich köcheln. Spinat zusammenfallen lassen, salzen.','Fisch würzen und portionenweise in Bratbutter beidseitig braten, warm stellen. Zitronenscheiben in derselben Pfanne kurz braten.','Wein, Rahm und Senf in der Pfanne aufkochen und leicht einköcheln, salzen.','Fisch mit Linsen, Sauce und Zitronenscheiben anrichten.']},
+{id:'crevspinat',n:'Crevetten mit Spinat und Dörrtomaten',t:'m',min:25,k:343,p:34,s:FB,u:fb('28047/crevetten-mit-spinat-und-doerrtomaten'),
+ ing:[['Geschälte rohe Crevettenschwänze',150,'g','cre'],['Salz, Pfeffer',0,'','gew'],['Öl zum Braten',0,'','oel',4],['Knoblauch, gepresst',0.5,'Zehe','kno'],['Getrocknete Tomaten in Öl, gehackt',25,'g','dto'],['Saucen-Halbrahm',50,'ml','hrh'],['Gemüsebouillon',37.5,'ml','bou'],['Jungspinat',37.5,'g','jsp'],['Parmesan, gerieben',0.5,'EL','par',4]],
+ st:['Crevetten portionenweise in wenig Öl kurz anbraten, salzen und herausnehmen.','Knoblauch und Tomaten kurz andämpfen. Halbrahm und Bouillon dazugiessen, aufkochen und etwas einköcheln.','Spinat portionenweise beigeben und zusammenfallen lassen.','Crevetten untermischen, würzen, nur noch heiss werden lassen und mit Parmesan servieren.']},
+{id:'crevzitro',n:'Zitronengras-Knoblauch-Crevetten',t:'m',min:20,k:198,p:32,s:FB,u:fb('19687/zitronengras-knoblauch-crevetten'),
+ ing:[['Geschälte rohe Crevettenschwänze',150,'g','cre'],['Knoblauch, gepresst',1,'Zehe','kno'],['Zitronengras, Inneres fein gehackt',0.5,'Stängel','zgr'],['Salz',0,'','gew'],['Öl zum Braten',0,'','oel',5],['Sojasauce',1.5,'EL','soj',22],['Wasser',1,'EL',''],['Essig',0.5,'EL','ess',8],['Gemahlener Rohzucker',0.5,'EL','zuk',6]],
+ st:['Crevetten mit Knoblauch, Zitronengras und Salz mischen.','Öl erhitzen und die Crevetten beidseitig je ca. 1 Min. anbraten, herausnehmen.','Sojasauce, Wasser, Essig und Zucker in der Pfanne aufkochen und leicht einkochen.','Crevetten in der Sauce wenden. Dazu passt Reis.']},
+{id:'crevavocado',n:'Crevetten mit Chili, Limette und Avocado',t:'m',min:15,s:FB,u:'https://fooby.ch/de/rezepte/24981/crevetten-mit-chili-und-limette',
+ ing:[['Reife Avocado, gewürfelt',0.5,'Stk','avo'],['Limette, Saft',0.5,'Stk','lim'],['Olivenöl',0.5,'EL','oel',5],['Geschälte rohe Crevetten',150,'g','cre'],['Knoblauch, gepresst',1,'Zehe','kno'],['Chiliflocken, Salz',0,'','gew']],
+ st:['Avocado und Limettensaft mischen.','Öl in einer beschichteten Pfanne erhitzen, Crevetten und Knoblauch ca. 3 Min. braten.','Chiliflocken und Avocado beigeben, salzen, sorgfältig mischen und anrichten.']},
+{id:'rotzunge',n:'Rotzungenfilets mit Artischocken und Peperoni',t:'m',min:30,k:260,p:25,s:FB,u:fb('28072/rotzungenfilets-mit-artischocken-und-peperoni'),
+ ing:[['Artischockenherzen in Öl, geviertelt',70,'g','art'],['Grüne Oliven, halbiert',15,'g','oli'],['Petersilie',0.125,'Bund','pet'],['Bio-Zitrone (Schale und Saft)',0.25,'Stk','zit'],['Olivenöl',0.5,'EL','oel',8],['Rote Peperoni, in Stücken',0.5,'Stk','pep'],['Zwiebel, fein gehackt',0.25,'Stk','zwi'],['Knoblauch',0.25,'Zehe','kno'],['Wasser',25,'ml',''],['Scharfer Curry, Salz, Pfeffer',0,'','gew'],['Rotzungenfilets',125,'g','fis']],
+ st:['Artischocken mit Oliven, Petersilie, Zitronenschale und -saft mischen und salzen.','Peperoni, Zwiebel und Knoblauch in Öl andämpfen, Wasser und Curry dazugeben, weich köcheln, salzen und pürieren.','Fischfilets würzen und portionenweise in Öl beidseitig je ca. 1 Min. braten.','Fisch mit Peperonipüree und Artischocken anrichten.']},
+// ---------- Vegetarisch ----------
+{id:'arrabbiata',n:"Tagliatelle all'arrabbiata",t:'m',min:10,k:724,p:25,s:FB,u:fb('13427/tagliatelle-all-arrabbiata'),
+ ing:[['Harissa',1,'EL','har',15],['Mascarpone',50,'g','mas'],['Getrocknete Tomaten, geviertelt',25,'g','dto'],['Salz, Pfeffer',0,'','gew'],['Tagliatelle',150,'g','tei']],
+ st:['Harissa und Mascarpone in einer Bratpfanne verrühren und bei kleiner Hitze erwärmen. Tomaten beigeben und würzen.','Tagliatelle in Salzwasser al dente kochen.','3 EL Kochwasser zur Sauce geben, Teigwaren abtropfen und mit der Sauce mischen.']},
+{id:'gnocchi',n:'Cremige Gnocchi-Pfanne mit Spinat',t:'m',min:20,k:455,p:10,s:FB,u:fb('27436/cremige-gnocchi-pfanne'),
+ ing:[['Olivenöl',0.5,'EL','oel',5],['Zwiebel, in Streifen',0.5,'Stk','zwi'],['Knoblauch, gepresst',0.5,'Zehe','kno'],['Kartoffelgnocchi',150,'g','gno'],['Tomatenpüree',0.5,'EL','tpu',8],['Thymianblättchen',2,'Zweiglein','kra',0.2],['Saucen-Halbrahm',50,'ml','hrh'],['Wasser',50,'ml',''],['Jungspinat',50,'g','jsp'],['Salz, Chiliflocken',0,'','gew']],
+ st:['Zwiebel und Knoblauch bei reduzierter Hitze in Öl kurz andämpfen.','Gnocchi ca. 3 Min. anbraten, Tomatenpüree und Thymian kurz mitbraten.','Halbrahm und Wasser dazugiessen und aufkochen.','Spinat portionenweise zusammenfallen lassen, salzen und mit Chiliflocken servieren.']},
+{id:'pilzchili',n:'Pilz-Chili',t:'m',min:20,k:436,p:15,s:FB,u:fb('27306/pilz-chili-'),
+ ing:[['Chili-Öl',1,'EL','oel',10],['Champignons, geviertelt',100,'g','cha'],['Salz, Pfeffer, Paprika',0,'','gew'],['Zwiebel, fein gehackt',0.5,'Stk','zwi'],['Knoblauch, fein gehackt',1,'Zehe','kno'],['Tomatenpüree',1,'EL','tpu',15],['Aceto balsamico',0.5,'EL','ess',8],['Gemüsebouillon',150,'ml','bou'],['Adzuki- oder Kidneybohnen',105,'g','kid'],['Griechischer Joghurt nature',75,'g','gjo'],['Tortilla-Chips',25,'g','tch']],
+ st:['Pilze in der Hälfte des Öls ca. 5 Min. braten, herausnehmen und würzen.','Restliches Öl in dieselbe Pfanne geben, Zwiebel und Knoblauch andämpfen, Tomatenpüree kurz mitdämpfen.','Aceto und Bouillon dazugiessen, aufkochen. Bohnen, Paprika und Pilze beigeben und kurz köcheln.','Mit Joghurt und Tortilla-Chips anrichten.']},
+{id:'kuerbisspag',n:'Cremige Kürbis-Spaghetti',t:'m',min:30,k:479,p:15,s:FB,u:fb('21790/cremige-kuerbis-spaghetti'),
+ ing:[['Olivenöl',0.25,'EL','oel',4],['Knoblauch, gepresst',0.25,'Zehe','kno'],['Zwiebel, grob gehackt',0.25,'Stk','zwi'],['Kürbis, gewürfelt',75,'g','kue'],['Wasser',25,'ml',''],['Salz, Chiliflocken',0,'','gew'],['Frischkäse',31,'g','fri'],['Spaghetti',100,'g','tei']],
+ st:['Knoblauch und Zwiebel in Öl kurz andämpfen, Kürbis kurz mitdämpfen.','Wasser dazugiessen, salzen und zugedeckt bei kleiner Hitze ca. 20 Min. weich köcheln.','Frischkäse beigeben und alles fein pürieren.','Spaghetti al dente kochen, abtropfen, mit der Sauce mischen und mit Chiliflocken bestreuen.']},
+{id:'linsensuppe',n:'Türkische Linsensuppe',t:'m',g:'suppe',min:25,k:319,p:17,s:FB,u:'https://fooby.ch/de/rezepte/25229/tuerkische-linsensuppe',
+ ing:[['Olivenöl',0.5,'EL','oel',8],['Zwiebel, fein gehackt',0.25,'Stk','zwi'],['Knoblauch, fein gehackt',0.5,'Zehe','kno'],['Tomatenpüree',0.5,'EL','tpu',8],['Rote Linsen',42.5,'g','lin'],['Gehackte Tomaten (Dose)',100,'g','pel'],['Zucker, Lorbeer, scharfer Paprika, Salz',0,'','gew'],['Wasser',250,'ml',''],['Pfefferminztee (Beutel)',0.5,'Stk','gew',1],['Joghurt nature',45,'g','jog'],['Bio-Zitrone, in Schnitzen',0.25,'Stk','zit']],
+ st:['Zwiebel und Knoblauch in Öl ca. 3 Min. andämpfen. Tomatenpüree und Linsen ca. 1 Min. mitdämpfen.','Tomaten, Zucker und Lorbeer beigeben, Wasser dazugiessen und aufkochen.','Hitze reduzieren, Linsen zugedeckt unter gelegentlichem Rühren weich köcheln. Pfefferminze und Paprika beigeben, würzen.','Mit Joghurt und Zitronenschnitzen anrichten.']},
+{id:'vegistroganoff',n:'Vegi-Stroganoff',t:'m',min:25,k:314,p:25,s:FB,u:fb('10443/vegi-stroganoff'),
+ ing:[['Vegi-Geschnetzeltes (z. B. Délicorn)',100,'g','vgs'],['Olivenöl',0.25,'EL','oel',4],['Milder Paprika, Salz, Pfeffer',0,'','gew'],['Rote Peperoni',0.25,'Stk','pep'],['Cornichons',25,'g','egu'],['Champignons',25,'g','cha'],['Thymian',0.125,'Bund','kra'],['Halbrahm',50,'ml','hrh'],['Milch',25,'ml','mil']],
+ st:['Geschnetzeltes im heissen Öl ca. 2 Min. anbraten, herausnehmen und mit Paprika würzen.','Peperoni in Streifen, Cornichons in Scheiben schneiden, Champignons vierteln und mit dem Thymian ca. 3 Min. andämpfen.','Halbrahm und Milch dazugiessen, aufkochen und ca. 3 Min. köcheln.','Geschnetzeltes zurückgeben, nur noch heiss werden lassen und würzen.']},
+{id:'risotto',n:'Risotto mit Mascarpone',t:'m',min:30,k:464,p:14,s:SM,u:sm('SM2023_SUGR_05/risotto-mit-mascarpone'),
+ ing:[['Butter',0.25,'EL','but',4],['Zwiebel, fein gehackt',0.25,'Stk','zwi'],['Knoblauchzehe',0.25,'Stk','kno'],['Risottoreis, z. B. Carnaroli',62.5,'g','ris'],['Wasser',200,'ml',''],['Gemüsebouillonpaste',0.375,'TL','bou',2],['Mascarpone',25,'g','mas'],['Geriebener Käse',30,'g','par']],
+ st:['Zwiebel und Knoblauch in Butter andünsten.','Reis dazugeben und mitdünsten, bis er glasig ist.','Mit Wasser ablöschen, aufkochen, Bouillon dazugeben und auf kleiner Stufe 18–20 Min. köcheln, gelegentlich umrühren.','Mascarpone und Käse darunterrühren und servieren.']},
+{id:'suesskroesti',n:'Süsskartoffel-Rösti mit Spiegelei',t:'m',min:50,k:503,p:20,s:SM,u:sm('SM2019_SUKA_06/suesskartoffel-roesti-mit-spiegelei'),
+ ing:[['Süsskartoffeln, gerieben',250,'g','sko'],['Rote Zwiebel, fein geschnitten',0.25,'Stk','zwi'],['Raclettekäse, gerieben',25,'g','rac'],['Glatte Petersilie',1,'Zweig','pet',0.1],['Eier (für die Masse)',0.5,'Stk','eie'],['Salz, Pfeffer, Muskat, Paprika',0,'','gew'],['Bratbutter',0,'','bbu',8],['Eier (Spiegelei)',1,'Stk','eie']],
+ st:['Süsskartoffeln an der Röstiraffel reiben und mit Zwiebel, Käse, Petersilie, Eiern und Gewürzen mischen.','Bratbutter erhitzen, Masse als Rösti hineingeben und beidseitig knusprig braten.','In einer zweiten Pfanne Spiegeleier braten.','Rösti anrichten, je ein Spiegelei daraufgeben, würzen und mit Petersilie bestreuen.']},
+{id:'scheibenroesti',n:'Scheibenrösti mit Spiegeleiern',t:'m',min:60,k:278,p:11,s:SM,u:sm('LM200911_74/scheibenroesti-mit-spiegeleiern'),
+ ing:[['Festkochende Kartoffeln, fein gehobelt',200,'g','kar'],['Rüebli, fein gehobelt',0.5,'Stk','rue'],['Bratbutter',0,'','bbu',8],['Salz, Pfeffer, Thymian, Paprika',0,'','gew'],['Butter',0.25,'EL','but',4],['Eier',1,'Stk','eie']],
+ st:['Kartoffeln und Rüebli in feine Scheiben hobeln.','In Bratbutter unter Wenden anbraten, zu einem Kuchen formen und beidseitig goldbraun braten, würzen.','Butter in einer Bratpfanne schmelzen, Eier einzeln aufschlagen und bei kleiner Hitze 5–10 Min. braten, würzen.','Rösti anrichten und die Spiegeleier daraufgeben.']},
+{id:'herbstgerste',n:'Herbstliche Gerstensuppe mit Pilzen',t:'m',g:'suppe',min:95,k:328,p:11,s:FB,u:fb('21842/herbstliche-gerstensuppe'),
+ ing:[['Getrocknete Steinpilze',7.5,'g','stp'],['Wasser (zum Einweichen)',125,'ml',''],['Butter',0.25,'EL','but',4],['Rote Zwiebel, fein gehackt',0.25,'Stk','zwi'],['Champignons, geviertelt',50,'g','cha'],['Rüebli, in Scheibchen',0.5,'Stk','rue'],['Pastinaken, in Scheibchen',50,'g','pas'],['Geschälte Rollgerste',20,'g','rge'],['Lorbeer, Salz, Pfeffer',0,'','gew'],['Gemüsebouillon',175,'ml','bou'],['Blattspinat',50,'g','jsp'],['Saucen-Halbrahm',50,'ml','hrh'],['Zitronensaft',0.25,'EL','zit',0.05]],
+ st:['Steinpilze in siedendem Wasser einweichen.','Zwiebel in Butter andämpfen, Champignons, Rüebli und Pastinaken ca. 5 Min. mitdämpfen, Rollgerste kurz mitdünsten.','Lorbeer, Bouillon, Steinpilze und Einweichwasser dazugeben, aufkochen und zugedeckt bei kleiner Hitze köcheln, bis die Gerste weich ist.','Spinat und Halbrahm beigeben und mit Zitronensaft, Salz und Pfeffer abschmecken.']},
+{id:'minestrone',n:'Wurzelgemüse-Minestrone',t:'m',g:'suppe',min:60,k:353,p:14,s:FB,u:fb('21583/wurzelgemuese-minestrone'),
+ ing:[['Olivenöl',0.5,'EL','oel',8],['Zwiebeln, fein gehackt',0.5,'Stk','zwi'],['Knoblauch, gepresst',0.5,'Zehe','kno'],['Kartoffeln, in Würfeli',50,'g','kar'],['Rüebli, in Würfeli',0.5,'Stk','rue'],['Pastinaken, in Würfeli',50,'g','pas'],['Knollensellerie, in Würfeli',50,'g','sel'],['Tomatenpüree',0.5,'EL','tpu',8],['Steinpilz-Flocken',4,'g','stp'],['Gemüsebouillon',375,'ml','bou'],['Lorbeer, Salz, Pfeffer',0,'','gew'],['Kichererbsen, abgetropft',50,'g','kic'],['Hörnli',25,'g','tei']],
+ st:['Öl erwärmen, Zwiebeln, Knoblauch, Kartoffeln, Rüebli, Pastinaken und Sellerie ca. 5 Min. andämpfen. Tomatenpüree und Steinpilze kurz mitdämpfen.','Bouillon dazugiessen, aufkochen, Hitze reduzieren, Lorbeer beigeben.','Minestrone zugedeckt ca. 40 Min. köcheln.','Kichererbsen und Hörnli beigeben, offen ca. 5 Min. mitköcheln und würzen.']},
+{id:'grueneshak',n:'Grüne Shakshuka mit Spinat',t:'m',min:30,k:263,p:14,s:SM,u:sm('SM2020_CHDO_27/gruene-shakshuka'),
+ ing:[['Zwiebel, gehackt',0.25,'Stk','zwi'],['Knoblauch, gehackt',0.25,'Zehe','kno'],['Bratcrème',0,'','bbu',5],['Blattspinat, frisch oder TK',125,'g','spi'],['Crème fraîche',25,'g','cfr'],['Salz, Pfeffer',0,'','gew'],['Eier',1,'Stk','eie'],['Chilischote, nach Belieben',0.25,'Stk','chi'],['Petersilie, gehackt',0.05,'Bund','pet']],
+ st:['Zwiebel und Knoblauch in Bratcrème andünsten.','Spinat dazugeben und zusammenfallen lassen bzw. auftauen. Crème fraîche einrühren und würzen.','Mit einem Löffel Mulden formen und je ein Ei hineingeben.','Zugedeckt bei niedriger Hitze pochieren, bis das Eiweiss fest ist. Mit Chili und Petersilie bestreuen.']},
+// ---------- Frühstück ----------
+{id:'pancakes',n:'Protein-Pancakes',t:'f',min:25,k:294,p:17,s:SM,u:sm('SM2024_PROT_02/protein-pancakes'),
+ ing:[['Vollkorn- oder Weissmehl',37.5,'g','meh'],['Backpulver',0.5,'TL','bpu',2],['Milch',25,'ml','mil'],['Magerquark (inkl. Garnitur)',75,'g','qua'],['Eier',0.5,'Stk','eie'],['Honig',0.5,'EL','hon',10],['Butter zum Ausbacken',5,'g','but'],['Nüsse, nach Belieben',0,'','']],
+ st:['Mehl und Backpulver in einer Schüssel mischen.','Milch, Quark, Eier und Honig dazugeben und zu einem Teig verrühren.','Wenig Butter in einer Bratpfanne erhitzen, kleine Pancakes (6–8 cm) bei mittlerer Hitze beidseitig goldbraun backen.','Nach Belieben mit Quark, Nüssen und Honig garnieren.']},
+{id:'bircher',n:'Birchermüesli',t:'f',min:30,k:350,p:10,s:SM,u:sm('LM200806_89/birchermueesli'),
+ ing:[['Haferflocken',20,'g','haf'],['Milch',25,'ml','mil'],['Joghurt nature',125,'g','jog'],['Zitrone, Schale und Saft',0.125,'Stk','zit'],['Zimt',0,'','gew'],['Äpfel',0.75,'Stk','apf'],['Früchte nach Saison',112,'g','obs'],['Haselnüsse, gemahlen',8,'g','nus'],['Rahm, geschlagen',25,'ml','rah']],
+ st:['Flocken mit der Milch mischen.','Joghurt, Zitronenschale und -saft sowie Zimt darunterrühren.','Äpfel an der Bircherraffel dazureiben und sofort mischen.','Früchte und Nüsse unterheben, Rahm darunterziehen und nach Belieben süssen.']},
+{id:'smoothie',n:'Smoothie Bowl',t:'f',min:15,k:259,p:12,s:SM,u:sm('SM2019_BRUN_11/smoothie-bowl'),
+ ing:[['Quark oder Joghurt',100,'g','qua'],['Tiefgekühlte Beeren (inkl. Garnitur)',175,'g','bee'],['Honig, nach Belieben',0.5,'EL','hon',10],['Milch, nach Bedarf',0.5,'EL','mil',8],['Haferflocken oder Granola',10,'g','haf'],['Nüsse, gehackt',10,'g','nus']],
+ st:['Quark oder Joghurt mit den gefrorenen Beeren und evtl. Honig fein pürieren. Ist die Masse zu fest, wenig Milch dazugeben.','In Schalen verteilen, mit Beeren, Flocken und Nüssen garnieren und sofort servieren.']},
+{id:'ruehrei',n:'Käse-Rührei mit Brot',t:'f',min:15,k:349,p:20,s:SM,u:sm('LM_div_1114_13/kaese-ruehrei-mit-brot'),
+ ing:[['Ruch- oder Vollkornbrot',60,'g','bro'],['Eier',1.5,'Stk','eie'],['Milch',1.5,'EL','mil',22],['Gruyère, gewürfelt',20,'g','kae'],['Pfeffer',0,'','gew'],['Butter zum Braten',5,'g','but'],['Gurke oder Rüebli, in Scheiben',0.15,'Stk','gur'],['Apfel, in Spalten',0.4,'Stk','apf']],
+ st:['Eier mit Milch verquirlen, Käsewürfel und Pfeffer dazugeben.','Butter in einer beschichteten Pfanne erwärmen, Eimasse unter Rühren stocken lassen, sodass sie noch leicht feucht ist.','Auf dem Brot verteilen und mit Gemüse und Früchten servieren.']},
+{id:'porridge',n:'Porridge',t:'f',min:15,k:504,p:21,s:SM,u:sm('SM2020_DIVE_47/porridge'),
+ ing:[['Feine Haferflocken',70,'g','haf'],['Milch',350,'ml','mil'],['Butter',0.25,'EL','but',4],['Salz, Zimt nach Belieben',0,'','gew']],
+ st:['Haferflocken bei mittlerer Hitze 1–2 Min. rösten, bis sie nussig duften.','Milch, Salz und nach Belieben Zimt dazugeben und bei kleiner Hitze ca. 10 Min. köcheln, ab und zu umrühren.','Butter dazugeben, nochmals umrühren und servieren.']},
+{id:'porridgefr',n:'Porridge mit Früchten und Nüssen',t:'f',min:20,k:626,p:23,s:SM,u:sm('RF_MZK_2008_09/porridge-mit-fruechten'),
+ ing:[['Milch',300,'ml','mil'],['Haferflocken',60,'g','haf'],['Honig',0.25,'EL','hon',5],['Hasel- oder Baumnüsse, gehackt',25,'g','bnu'],['Früchte nach Saison',125,'g','obs'],['Zimt, nach Belieben',0,'','gew']],
+ st:['Milch aufkochen, Haferflocken beigeben und Hitze reduzieren.','Bei kleiner Hitze unter gelegentlichem Rühren 5–10 Min. quellen lassen.','Mit Honig, Nüssen, Früchten und Zimt servieren oder zum Mitnehmen abfüllen.']},
+// ---------- Desserts ----------
+{id:'tiramisuglas',n:'Tiramisu im Glas (ohne Ei)',t:'d',g:'creme',min:15,k:264,p:8,s:SM,u:sm('SM2023_DIVE_123/tiramisu-im-glas-mit-herz'),
+ ing:[['Vollrahm',31,'ml','rah'],['Zucker',0.875,'EL','zuk',11],['Quark',37.5,'g','hqu'],['Starker Espresso',0.5,'Tasse','kaf',15],['Löffelbiskuits',2.25,'Stk','lbi',14],['Kakaopulver',0,'','kak',2]],
+ st:['Rahm und Zucker zusammen steif schlagen. Quark kurz und sorgfältig darunterziehen, damit die Masse fest bleibt.','Löffelbiskuits in Stücke brechen, in die Gläser verteilen und mit Espresso beträufeln.','Quarkmasse darauf verteilen.','Ein Papierherz auflegen und Kakaopulver darübersieben.']},
+{id:'weissmousse',n:'Weisse Schoggimousse',t:'d',g:'schoggi',min:190,k:409,p:3,s:SM,u:sm('SM2024_DIVE_68/weisse-schoggi-mousse'),
+ ing:[['Vollrahm',62.5,'ml','rah'],['Weisse Schokolade',37.5,'g','wsc']],
+ st:['Rahm knapp vors Kochen bringen, vom Herd nehmen und 3 Min. stehen lassen.','Schokolade beigeben, schmelzen lassen und glatt rühren. In eine Schüssel geben.','Auskühlen lassen und mind. 3 Std. oder über Nacht kühl stellen.','Kurz vor dem Servieren luftig aufschlagen (Details im Originalrezept).']},
+{id:'schoggimousse',n:'Schoggimousse ohne Ei',t:'d',g:'schoggi',min:190,k:330,p:3,s:SM,u:sm('LM200803_84/schoggimousse-ohne-ei'),
+ ing:[['Vollrahm',62.5,'ml','rah'],['Dunkle Schokolade',25,'g','dsc']],
+ st:['Rahm knapp vors Kochen bringen und vom Herd nehmen.','Schokolade beigeben, schmelzen lassen und glatt rühren. In eine Schüssel geben.','Auskühlen lassen und mind. 3 Std. oder über Nacht kühl stellen.','Kurz vor dem Servieren luftig aufschlagen und nach Belieben mit Schokoladenlocken garnieren.']},
+{id:'pannacotta',n:'Panna cotta',t:'d',g:'creme',min:250,k:433,p:3,s:SM,u:sm('HWL_CFuM2001_11/panna-cotta-rahmkoepfli'),
+ ing:[['Vollrahm',125,'ml','rah'],['Zucker',0.625,'EL','zuk',8],['Vanillestängel',0.25,'Stk','van'],['Gelatine',0.75,'Blatt','gel']],
+ st:['Gelatine in kaltem Wasser einweichen.','Rahm mit Zucker, Vanillemark und -stängel aufkochen und durch ein Sieb in einen Massbecher giessen.','Gelatine gut ausdrücken und unter Rühren darin auflösen.','In Förmchen füllen und mind. 4 Std. kühl stellen.']},
+{id:'caramelkoepfli',n:'Caramelköpfli',t:'d',g:'creme',min:180,k:202,p:6,s:SM,u:sm('HWL_CFuM2001_08/caramelkoepfli-flans-caramel'),
+ ing:[['Zucker (für das Caramel)',17,'g','zuk'],['Wasser, heiss',8,'ml',''],['Milch',83,'ml','mil'],['Vanillestängel',0.17,'Stk','van'],['Eier',0.5,'Stk','eie'],['Zucker',10,'g','zuk']],
+ st:['Zucker in einer weiten Pfanne caramelisieren, vom Herd nehmen, mit heissem Wasser ablöschen, zudecken und sirupartig einköcheln. In die Förmchen verteilen.','Milch mit Vanille aufkochen. Eier und Zucker verrühren und die heisse Milch unter Rühren dazugeben.','Masse in die Förmchen giessen und im Wasserbad im Ofen ca. 35 Min. stocken lassen.','Auskühlen lassen, ca. 2 Std. kühl stellen und stürzen.']},
+{id:'cremebrulee',n:'Crème brûlée',t:'d',g:'creme',min:225,s:SM,u:sm('SM2018_DIVE_30/creme-brulee'),
+ ing:[['Milch',42,'ml','mil'],['Vollrahm',42,'ml','rah'],['Zucker',0.67,'EL','zuk',8],['Vanilleschote',0.17,'Stk','van'],['Eier',0.5,'Stk','eie'],['Zucker zum Caramelisieren',1,'EL','zuk',12]],
+ st:['Milch, Rahm, Zucker und Vanille aufkochen, Schote entfernen.','Eier verquirlen, die Milchmischung unter Rühren dazugeben und durch ein Sieb giessen.','In Förmchen füllen, im Wasserbad im Ofen ca. 30 Min. stocken lassen und mind. 3 Std. kühl stellen.','Vor dem Servieren mit Zucker bestreuen und caramelisieren (Bunsenbrenner oder Ofengrill).']},
+{id:'milchreis',n:'Milchreis mit Zimtzucker',t:'d',g:'creme',min:45,s:SM,u:sm('KO2020_SBLV_76/milchreis'),
+ ing:[['Milch',375,'ml','mil'],['Vanillestängel',0.125,'Stk','van'],['Zucker',1,'EL','zuk',12],['Milchreis (Rundkorn)',75,'g','mre'],['Zimtzucker, nach Belieben',0,'','zuk',5]],
+ st:['Milch, Vanillestängel und Zucker aufkochen, Reis beigeben.','Ca. 40 Min. garen, ab und zu rühren, bis der Reis weich und sämig ist.','In Teller verteilen und mit Zimtzucker bestreuen.']},
+{id:'vanillekoepfli',n:'Vanilleköpfli',t:'d',g:'creme',min:225,s:SM,u:sm('KO2020_SBLV_28/vanillekoepfli'),
+ ing:[['Milch',100,'ml','mil'],['Vanillestängel',0.25,'Stk','van'],['Eier',1,'Stk','eie'],['Zucker',25,'g','zuk']],
+ st:['Ofen auf 150 °C Ober-/Unterhitze vorheizen.','Milch mit Vanillemark und -stängel aufkochen. Eier und Zucker verrühren und die heisse Milch unter Rühren dazugeben.','Masse in ofenfeste Förmchen füllen und im Wasserbad im Ofen ca. 35 Min. stocken lassen.','Auskühlen lassen und ca. 3 Std. kühl stellen. Dazu passt Caramel-, Schoggi- oder Beerensauce.']},
+{id:'caramelcreme',n:'Caramelcrème',t:'d',g:'creme',min:75,k:276,p:8,s:SM,u:sm('HWL_CFuM2001_03/caramelcreme'),
+ ing:[['Zucker (für das Caramel)',25,'g','zuk'],['Wasser',25,'ml',''],['Maisstärke',0.25,'EL','mst',2],['Milch',125,'ml','mil'],['Zucker',0.25,'EL','zuk',3],['Eigelb',0.75,'Stk','eie'],['Ei',0.25,'Stk','eie'],['Vanillestängel',0.25,'Stk','van']],
+ st:['Zucker mit kaltem Wasser aufkochen und köcheln, bis ein braunes Caramel entsteht.','Vom Herd nehmen, mit heissem Wasser ablöschen, zudecken und das Caramel bei kleiner Hitze auflösen.','Maisstärke mit Milch, Zucker, Eigelb, Ei und Vanille verrühren, zum Caramel geben und unter Rühren bis kurz vors Kochen bringen.','Crème im kalten Wasserbad unter Rühren auskühlen lassen.']},
+{id:'zwetschgen',n:'Zwetschgen-Crumble',t:'d',g:'frucht gebacken',min:40,k:379,p:5,s:FB,u:fb('18817/zwetschgen-crumble'),
+ ing:[['Helles Dinkelmehl',17.5,'g','meh'],['Rohzucker',17.5,'g','zuk'],['Hirse- oder Haferflocken',15,'g','haf'],['Zimt',0,'','gew'],['Butter, kalt',20,'g','but'],['Zwetschgen, geviertelt',125,'g','zwe']],
+ st:['Mehl, Zucker, Flocken und Zimt mischen. Butter beigeben und von Hand krümelig verreiben.','Zwetschgen in einer gefetteten ofenfesten Form (ca. 1½ l) verteilen und den Crumble darauf verteilen.','Ca. 25 Min. in der Mitte des auf 220 °C vorgeheizten Ofens backen. Warm servieren.']},
+{id:'himbeercrumble',n:'Himbeer-Crumble mit Glace',t:'d',g:'frucht gebacken',min:30,k:379,p:6,s:FB,u:fb('22604/himbeer-crumble'),
+ ing:[['Tiefgekühlte Himbeeren',50,'g','him'],['Zucker',0.25,'EL','zuk',3],['Weissmehl',25,'g','meh'],['Backpulver',0.125,'TL','bpu',0.5],['Zucker',10,'g','zuk'],['Salz',0,'','gew'],['Butter',15,'g','but'],['Glace Fior di Latte',1,'Kugel','gla',60]],
+ st:['Himbeeren in ofenfeste Förmchen (je ca. 2½ dl) verteilen und Zucker darüberstreuen.','Mehl, Backpulver, Zucker und Salz mischen, Butter beigeben und von Hand krümelig verreiben. Auf den Himbeeren verteilen.','Ca. 20 Min. in der Mitte des auf 200 °C vorgeheizten Ofens backen.','Etwas abkühlen lassen und mit einer Kugel Glace servieren.']},
+{id:'rhabarber',n:'Rhabarber-Crumble',t:'d',g:'frucht gebacken',min:30,k:546,p:8,s:FB,u:fb('19282/rhabarber-crumble'),
+ ing:[['Butter, weich',25,'g','but'],['Baumnusskerne, gehackt',1.5,'EL','bnu',10],['Zucker',1,'EL','zuk',12],['Feine Haferflocken',1.5,'EL','haf',8],['Weissmehl',1,'EL','meh',8],['Roter Rhabarber, in Stücken',150,'g','rha'],['Zucker',1,'EL','zuk',12]],
+ st:['Butter, Nüsse, Zucker, Haferflocken und Mehl mit einer Gabel zu Streuseln mischen.','Rhabarber mit Zucker mischen und in eine ofenfeste Form geben, Streusel darauf verteilen.','Ca. 20 Min. in der Mitte des auf 200 °C vorgeheizten Ofens backen, etwas abkühlen. Dazu passt Joghurt nature.']},
+{id:'brownies',n:'Schokolade-Brownies (pro Stück)',t:'d',g:'schoggi gebacken',min:45,k:275,p:4,s:FB,u:fb('20517/schokolade-brownies'),
+ ing:[['Butter',8.3,'g','but'],['Dunkle Schokolade',16.7,'g','dsc'],['Eier',0.25,'Stk','eie'],['Zucker',5,'g','zuk'],['Schokoladenpulver (z. B. Ovomaltine)',6.25,'g','kak'],['Orange, abgeriebene Schale',0.08,'Stk','ora'],['Gemahlene Haselnüsse',8.3,'g','nus']],
+ st:['Butter schmelzen, Schokolade darin unter Rühren schmelzen und etwas abkühlen lassen.','Eier, Zucker, Schokoladenpulver und Orangenschale schaumig rühren, die Schokolade darunterrühren.','Nüsse untermischen, den Teig in eine mit Backpapier ausgelegte Form (ca. 24 × 24 cm) füllen, glatt streichen und mit Schokoladenpulver bestreuen.','Im vorgeheizten Ofen backen, auskühlen lassen und in 12 Stücke schneiden.']},
+{id:'fotzel',n:'Fotzelschnitten mit Apfelmus',t:'d',g:'frucht',min:30,k:537,p:14,s:SM,u:sm('LM201501_61_B/fotzelschnitten'),
+ ing:[['Äpfel (für das Apfelmus)',1.7,'Stk','apf'],['Wasser',25,'ml',''],['Zucker, nach Belieben',0.375,'EL','zuk',5],['Milch',50,'ml','mil'],['Eier',0.625,'Stk','eie'],['Altes Brot oder Zopf',2,'Scheiben','bro',60],['Bratbutter',0,'','bbu',8],['Zucker und Zimt zum Wenden',0,'','zuk',8]],
+ st:['Für das Apfelmus Äpfel mit Wasser weich kochen, pürieren und nach Belieben süssen.','Milch mit Eiern verquirlen.','Brotscheiben in die Eiermilch tauchen und in Bratbutter beidseitig goldgelb braten.','Zucker und Zimt mischen, Fotzelschnitten darin wenden und mit Apfelmus servieren.']},
+{id:'turtelin',n:'Turtelin da pom (Apfelküchlein)',t:'d',g:'frucht gebacken',min:30,k:423,p:9,s:SM,u:sm('LM200204_31_b/turtelin-da-pom-apfelkuechlein'),
+ ing:[['Weissmehl',50,'g','meh'],['Eier',0.4,'Stk','eie'],['Milch',20,'ml','mil'],['Salz',0,'','gew'],['Äpfel',0.33,'Stk','apf'],['Öl zum Frittieren',60,'ml','oel'],['Zucker und Zimt',0,'','zuk',5]],
+ st:['Mehl, Eier, Milch und Salz zu einem weichen Teig verrühren.','Äpfel schälen, entkernen, in feine Scheibchen schneiden und mit dem Teig mischen.','Öl in einer Bratpfanne ca. 1 cm hoch erhitzen. Teig löffelweise hineingeben und die Küchlein beidseitig hellbraun frittieren.','Gut abtropfen lassen und in Zucker und Zimt wenden. Ergibt 3 Küchlein pro Portion.']},
+{id:'erdbeerquark',n:'Erdbeer-Quarkcrème',t:'d',g:'frucht creme',min:15,k:216,p:5,s:SM,u:sm('LM_div_0514_03/erdbeer-quarkcreme'),
+ ing:[['Erdbeeren',87.5,'g','erd'],['Zucker',0.875,'EL','zuk',11],['Zitronensaft',0.5,'EL','zit',0.1],['Rahmquark',37.5,'g','hqu'],['Rahm, steif geschlagen',37.5,'ml','rah']],
+ st:['⅔ der Erdbeeren mit Zucker und Zitronensaft pürieren.','Mit Quark und geschlagenem Rahm mischen.','Restliche Erdbeeren klein schneiden, darauf verteilen und mit Zitronenzesten garnieren.']},
+{id:'himbeerquark',n:'Himbeer-Quarkcrème',t:'d',g:'frucht creme',min:15,k:154,p:8,s:SM,u:sm('SM2024_DIVE_51/himbeer-quarkcreme'),
+ ing:[['Himbeeren',62.5,'g','him'],['Vanillezucker',0.25,'Päckchen','vzu',2],['Zitronensaft',0.25,'EL','zit',0.05],['Quark',62.5,'g','qua'],['Rahm, steif geschlagen',31,'ml','rah']],
+ st:['Einige Himbeeren beiseitelegen. Restliche mit Vanillezucker und Zitronensaft pürieren.','Quark mit dem Himbeerpüree glatt rühren und den geschlagenen Rahm darunterziehen.','Kurz vor dem Servieren restliches Püree und Himbeeren darauf verteilen.']},
+{id:'brombeer',n:'Quark-Mascarpone-Brombeercrème',t:'d',g:'frucht creme',min:30,k:427,p:11,s:SM,u:sm('LM201409_57/quark-mascarpone-brombeercreme'),
+ ing:[['Brombeeren, halbiert',100,'g','wbe'],['Zucker',22,'g','zuk'],['Amaretto oder Orangensaft',0.875,'EL','ora',0.1],['Zitronensaft',0.25,'EL','zit',0.05],['Mascarpone',62.5,'g','mas'],['Quark',62.5,'g','qua']],
+ st:['Brombeeren mit Zucker, Amaretto oder Orangensaft und Zitronensaft offen kurz aufkochen und auskühlen lassen.','Mascarpone mit Quark glatt rühren, die Hälfte der Brombeermasse daruntermischen und in Schalen verteilen.','Restliche Brombeermasse daraufgeben und garnieren.']},
+{id:'birnenquark',n:'Birnenquarkcrème mit Heidelbeeren',t:'d',g:'frucht creme',min:30,s:SM,u:sm('KB_FT2002_162_B/birnenquarkcreme-mit-heidelbeeren-low-carb'),
+ ing:[['Kleine reife Birnen',1,'Stk','bir'],['Zitronensaft',0,'','zit',0.1],['Magerquark',125,'g','qua'],['Rahmquark',125,'g','hqu'],['Ingwerpulver',0,'','gew'],['Vanillestängel',0.5,'Stk','van'],['Heidelbeeren',75,'g','wbe'],['Zucker zum Wenden, Puderzucker',0,'','zuk',3]],
+ st:['Birnen mit Zitronensaft beträufeln und an der Röstiraffel in eine Schüssel raffeln.','Sofort mit Quark, Ingwer und Vanillemark mischen und in Schälchen verteilen.','Heidelbeeren mit Zitronensaft beträufeln, in Zucker wenden und auf der Crème anrichten. Mit Puderzucker bestäuben.']},
+{id:'erdbeertiramisu',n:'Erdbeer-Tiramisu mit Quark',t:'d',g:'frucht creme',min:95,s:SM,u:sm('SM2017_PRRE_01/erdbeer-tiramisu-mit-quark'),
+ ing:[['Erdbeeren',83,'g','erd'],['Zucker (Püree)',0.33,'EL','zuk',4],['Vanillezucker',0.17,'TL','vzu',1],['Eier (Eigelb und Eiweiss getrennt)',0.67,'Stk','eie'],['Zucker',12,'g','zuk'],['Halbfettquark',83,'g','hqu'],['Doppelrahm',67,'ml','rah'],['Zucker (Eischnee)',0.33,'EL','zuk',4],['Löffelbiskuits',33,'g','lbi'],['Kakaopulver',0.4,'EL','kak',3]],
+ st:['Erdbeeren mit Zucker und Vanillezucker pürieren.','Eigelb und Zucker hell und schaumig rühren. Quark und Doppelrahm mischen und darunterziehen. Eiweiss mit Salz und Zucker steif schlagen und sorgfältig unterheben.','Löffelbiskuits, Erdbeerpüree und Quarkcrème lagenweise in eine Form (20 × 30 cm) schichten.','Mind. 1 Std. kühl stellen und vor dem Servieren mit Kakao bestäuben.']},
+{id:'schoggicreme',n:'Schokoladencrème',t:'d',g:'schoggi creme',min:85,k:283,p:10,s:SM,u:sm('LM200101_37_MEN101B034A/schokoladencreme'),
+ ing:[['Maisstärke',0.25,'EL','mst',2],['Milch',150,'ml','mil'],['Zucker',0.25,'EL','zuk',3],['Eier',0.5,'Stk','eie'],['Dunkle Schokolade, gehackt',25,'g','dsc']],
+ st:['Maisstärke mit Milch anrühren, die übrigen Zutaten dazugeben und gut verrühren.','Unter ständigem Rühren bis kurz vors Kochen bringen und sofort vom Herd nehmen.','Crème durch ein Sieb giessen, mit Klarsichtfolie abdecken und ca. 1 Std. auskühlen lassen.','Nach Belieben mit Rahm und Schokoladenspänen garnieren.']},
+{id:'gebrannt',n:'Gebrannte Crème ohne Eier',t:'d',g:'creme',min:115,k:393,p:6,s:SM,u:sm('KO2021_SBLV_10/gebrannte-creme-ohne-eier'),
+ ing:[['Maisstärke',0.75,'EL','mst',7],['Zucker (für die Stärke)',15,'g','zuk'],['Zucker (für das Caramel)',20,'g','zuk'],['Milch',150,'ml','mil'],['Rahm, steif geschlagen',50,'ml','rah']],
+ st:['Maisstärke und den ersten Teil Zucker in einer Schüssel mischen.','Restlichen Zucker in einer weiten Pfanne caramelisieren (nur schwenken, nicht rühren). Vom Herd nehmen, mit der Milch ablöschen und aufkochen, bis sich das Caramel gelöst hat.','Etwas Caramelmilch mit der Stärkemischung glatt rühren, zurück in die Pfanne geben und unter Rühren aufkochen, bis die Crème bindet.','Auskühlen lassen und den geschlagenen Rahm darunterziehen.']},
+{id:'weisscreme',n:'Weisse Schokoladencrème',t:'d',g:'schoggi creme',min:90,k:314,p:9,s:SM,u:sm('LM201009_32/weisse-schokoladencreme'),
+ ing:[['Milch',150,'ml','mil'],['Ei',0.25,'Stk','eie'],['Maisstärke',0.5,'EL','mst',4],['Weisse Schokolade (inkl. Garnitur)',32.5,'g','wsc']],
+ st:['Milch, Ei und Maisstärke in einer grossen Pfanne mit dem Schwingbesen verrühren.','Unter ständigem Rühren bis kurz vors Kochen bringen und sofort vom Herd nehmen.','Schokolade beifügen und unter Rühren schmelzen. Abgedeckt auskühlen lassen und ca. 1 Std. kühl stellen.','Mit Schokoladenspänen garnieren.']},
+{id:'blitzcreme',n:'Schokoladencrème Blitzrezept',t:'d',g:'schoggi creme',min:25,k:267,p:10,s:SM,u:sm('LM201112_94_A/schokoladencreme-blitzrezept'),
+ ing:[['Quark',75,'g','qua'],['Zucker',12.5,'g','zuk'],['Schokoladenpulver',1,'EL','kak',8],['Lebkuchengewürz',0,'','gew'],['Orange (Schale und Saft)',0.125,'Stk','ora'],['Rahm, steif geschlagen',50,'ml','rah']],
+ st:['Quark, Zucker, Schokoladenpulver, Lebkuchengewürz, Orangenschale und -saft verrühren.','Rahm sorgfältig darunterziehen und in Schalen oder Gläser füllen.','Kurz kühl stellen und vor dem Servieren garnieren.']},
+{id:'himbeerschoggi',n:'Himbeer-Schokolade-Crème',t:'d',g:'schoggi frucht creme',min:10,k:369,p:10,s:SM,u:sm('LM200504_14_A/himbeer-schokolade-creme'),
+ ing:[['Mascarpone',50,'g','mas'],['Quark',50,'g','qua'],['Zucker',0.7,'EL','zuk',9],['Milch',20,'ml','mil'],['Dunkle Schokolade, gerieben',15,'g','dsc'],['Himbeeren, frisch oder TK',50,'g','him']],
+ st:['Mascarpone und Quark glatt rühren. Zucker, Milch und ⅘ der Schokolade darunterrühren.','Beeren in Schalen verteilen und die Crème darübergeben.','Mit der restlichen Schokolade garnieren.']},
+{id:'apfelwaehe',n:'Apfelwähe',t:'d',g:'frucht gebacken',min:65,k:703,p:11,s:FB,u:fb('12261/apfelwaehe'),
+ ing:[['Rund ausgewallter Kuchenteig',0.25,'Stk','ktg',67.5],['Gemahlene Mandeln',1,'EL','man',7],['Zucker',0.25,'EL','zuk',3],['Crème fraîche',50,'g','cfr'],['Milch',12.5,'ml','mil'],['Eier',0.5,'Stk','eie'],['Zucker',0.75,'EL','zuk',9],['Zimt',0,'','gew'],['Äpfel',200,'g','apf',1.33],['Getrocknete Cranberries',0.5,'EL','cra',8]],
+ st:['Teig mit dem Backpapier ins Blech (ca. 30 cm Ø) legen, dicht einstechen, Mandeln und Zucker darauf verteilen.','Crème fraîche, Milch, Eier, Zucker und Zimt verrühren. Äpfel an der Röstiraffel dazureiben und Cranberries untermischen.','Masse auf dem Teig verteilen.','Ca. 50 Min. auf der untersten Rille des auf 200 °C vorgeheizten Ofens backen.']},
+{id:'apfelkuchen',n:'Saftiger Apfelkuchen (pro Stück)',t:'d',g:'frucht gebacken',min:80,k:212,p:4,s:FB,u:fb('16975/saftiger-apfelkuchen'),
+ ing:[['Zucker',7.5,'g','zuk'],['Eier',0.25,'Stk','eie'],['Bio-Zitrone, abgeriebene Schale',0.125,'Stk','zit'],['Vanilleschote',0.125,'Stk','van'],['Butter, flüssig',7.5,'g','but'],['Milch',12.5,'ml','mil'],['Salz',0,'','gew'],['Weissmehl',19,'g','meh'],['Backpulver',0.125,'TL','bpu',0.5],['Äpfel, fein gehobelt',0.375,'Stk','apf'],['Puderzucker',0,'','zuk',2]],
+ st:['Zucker mit Eiern, Zitronenschale und Vanillesamen verrühren. Butter, Milch und Salz darunterrühren.','Mehl mit Backpulver mischen und unter die Masse rühren.','Äpfel beigeben, mischen und in die vorbereitete Form füllen.','Im vorgeheizten Ofen backen, auskühlen lassen und mit Puderzucker bestäuben. Ergibt 8 Stücke.']}
+];
+
+const IG=Object.fromEntries(I.map(x=>[x.id,x]));
+const RG=Object.fromEntries(R.map(r=>[r.id,r]));
+const DAYS=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+const PG=[['gefl','Geflügel'],['fleisch','Fleisch'],['fisch','Fisch'],['vegi','Vegetarisch']],BG=[['pasta','Pasta'],['reis','Reis & Getreide'],['kart','Kartoffeln'],['suppe','Suppe'],['salat','Salat & Bowl']],DG=[['schoggi','Schoggi'],['frucht','Frucht'],['creme','Crème'],['gebacken','Gebacken']];
+const TYPE={m:'Hauptgericht',f:'Frühstück',d:'Dessert'};
+function TG(r){if(r._t)return r._t;const ids=new Set(r.ing.map(l=>l[3])),has=a=>a.some(x=>ids.has(x)),t=new Set((r.g||'').split(' ').filter(Boolean));
+  if(has(['pou','pga']))t.add('gefl');if(has(['hac','rin','kal','spe','sci','cer','bue']))t.add('fleisch');if(has(['lac','lfo','fis','cre','tho']))t.add('fisch');
+  if(!t.has('gefl')&&!t.has('fleisch')&&!t.has('fisch'))t.add('vegi');
+  if(r.t==='m'){if(has(['tei','las']))t.add('pasta');if(has(['rei','ris','qui','mgr','rge']))t.add('reis');if(has(['kar','sko','rfx','gno']))t.add('kart')}
+  return r._t=t}
+function calc(r){let k=0,p=0;r.ing.forEach(l=>{const g=IG[l[3]];if(!g)return;const a=l[4]??l[1],f=g.u==='g'||g.u==='ml'?a/100:a;k+=g.k*f;p+=g.pt*f});return{k,p}}
+R.forEach(r=>{if(r.k==null){const n=calc(r);r.k=Math.round(n.k/5)*5;r.p=Math.round(n.p);r.est=1}r.v=TG(r).has('vegi')});
+const DEF={budget:60,mains:7,bfs:0,des:0,persons:1,store:'aldi',plan:{},checked:{},free:[],pantry:{},prices:{},order:{},tab:'plan',rf:'all',rs:'p',q:'',ps:'fit',like:[],set:true};
+let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('wochenkorb2')||'{}'))}catch(e){S=Object.assign({},DEF)}
+I.forEach(g=>{if(g.h&&S.pantry[g.id]===undefined)S.pantry[g.id]=true});
+for(const k in S.plan)if(!RG[S.plan[k]])delete S.plan[k];
+if(!Array.isArray(S.like))S.like=[];if(S.rf==='v')S.rf='all';
+const save=()=>{try{localStorage.setItem('wochenkorb2',JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chf=x=>x.toFixed(2);
+const $=id=>document.getElementById(id);
+const price=id=>{const o=S.prices[id];return o&&o[S.store]!=null?o[S.store]:Math.round(IG[id].pr*STORES[S.store][1]*20)/20};
+const amt=(v,u)=>u==='g'||u==='ml'?(v>=1000?(Math.round(v/100)/10)+(u==='g'?' kg':' l'):Math.round(v)+' '+u):(Math.round(v*10)/10)+' '+u;
+function q4(v){if(v<0.24)return'etwas';let w=Math.floor(v+1e-9),q=Math.round((v-w)*4);if(q===4){w++;q=0}return(w||'')+['','¼','½','¾'][q]||'0'}
+const disp=(a,u)=>!a?'':u==='g'||u==='ml'?(a>=1000?(Math.round(a/100)/10)+(u==='g'?' kg':' l'):(a<20?Math.round(a):Math.round(a/5)*5)+' '+u):q4(a)+(u?' '+u:'');
+const cost=r=>r.ing.reduce((s,l)=>{const id=l[3];if(!id||S.pantry[id])return s;return s+(l[4]??l[1])/IG[id].p*price(id)},0);
+function order(){const all=Object.keys(CATS),o=S.order[S.store];return o&&o.length===all.length?o:all}
+const KO={'Frühstück':0,'Mittag':1,'Abend':2,'Hauptmahlzeit':2,'Dessert':3};
+function slots(){const a=[];for(let d=0;d<7;d++){if(d<S.bfs)a.push({key:d+'-f',d,k:'Frühstück',t:'f'});if(S.mains>7&&d<S.mains-7)a.push({key:d+'-m',d,k:'Mittag',t:'m'});if(d<S.mains)a.push({key:d+'-a',d,k:S.mains>7?'Abend':'Hauptmahlzeit',t:'m'});if(d<S.des)a.push({key:d+'-d',d,k:'Dessert',t:'d'})}return a}
+const active=()=>slots().filter(s=>S.plan[s.key]).map(s=>S.plan[s.key]);
+function shop(rids){const need={};rids.forEach(id=>RG[id].ing.forEach(l=>{const g=l[3];if(g)need[g]=(need[g]||0)+(l[4]??l[1])*S.persons}));const items=[],home=[];let total=0;for(const id in need){const g=IG[id];if(S.pantry[id]){home.push(g.n);continue}const packs=Math.max(1,Math.ceil(need[id]/g.p-1e-9)),c=packs*price(id);total+=c;items.push({g,need:need[id],packs,cost:c,rest:packs*g.p-need[id]})}return{items,total,home}}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+const meta=r=>`${r.k} kcal · ${r.p} g Protein${r.est?' (berechnet)':''} · CHF ${chf(cost(r))}/Portion`;
+function body(r){return`<div class="body"><b>Zutaten für ${S.persons} ${S.persons>1?'Personen':'Person'}</b><ul>${r.ing.map(l=>`<li>${disp(l[1]*S.persons,l[2])} ${l[0]}${l[3]&&S.pantry[l[3]]?' <small>(zuhause)</small>':''}</li>`).join('')}</ul><b>Zubereitung · ${r.min>=60?Math.floor(r.min/60)+' Std. '+(r.min%60?r.min%60+' Min.':''):r.min+' Min.'}</b><ol>${r.st.map(x=>`<li>${x}</li>`).join('')}</ol><small>Kurzfassung. Ausführliches Rezept mit Bildern:</small><br><a class="src" href="${r.u}" target="_blank" rel="noopener">Originalrezept auf ${r.s} ↗</a></div>`}
+// Filter «Ich habe Lust auf …»
+const groupsFor=t=>t==='d'?[DG]:t==='m'?[PG,BG]:[];
+function fit(r){const t=TG(r);return groupsFor(r.t).every(G=>{const sel=G.map(x=>x[0]).filter(k=>S.like.includes(k));return!sel.length||sel.some(k=>t.has(k))})}
+const chips=(t,extra)=>groupsFor(t).map(G=>`<div class="seg">${G.map(([v,l])=>`<button class="chip" data-act="like" data-v="${v}"${extra||''} aria-pressed="${S.like.includes(v)}">${l}</button>`).join('')}</div>`).join('');
+const tagline=r=>{const t=TG(r),all=[...PG,...BG,...DG];return all.filter(([k])=>t.has(k)).map(([,l])=>`<span class="tag">${l}</span>`).join('')};
+
+function head(){const sh=shop(active()),over=sh.total>S.budget;
+  $('fig').innerHTML=`<b>CHF ${chf(sh.total)}</b><span>von CHF ${chf(S.budget)} · ${STORES[S.store][0]}</span>`;
+  $('meter').className='meter'+(over?' over':'');$('meter').firstElementChild.style.width=Math.min(100,S.budget?sh.total/S.budget*100:0)+'%';
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab))}
+
+function vPlan(){
+  const sl=slots(),rids=active(),sh=shop(rids);let k=0,p=0;rids.forEach(id=>{k+=RG[id].k;p+=RG[id].p});
+  const opt=(n,a,b)=>Array.from({length:b-a+1},(_,i)=>`<option ${i+a===n?'selected':''}>${i+a}</option>`).join('');
+  let h=`<details class="card" ${S.set?'open':''} id="setc"><summary>Einstellungen <span>${S.mains} Hauptm. · ${S.bfs} Frühst. · ${S.des} Dess. · ${S.persons} Pers.</span></summary><div class="ctl">
+    <label>Wochenbudget CHF<input type="number" min="5" step="5" data-set="budget" value="${S.budget}" inputmode="decimal"></label>
+    <label>Laden<select data-set="store">${Object.entries(STORES).map(([k,v])=>`<option value="${k}" ${k===S.store?'selected':''}>${v[0]}</option>`).join('')}</select></label>
+    <label>Hauptmahlzeiten<select data-set="mains">${opt(S.mains,0,14)}</select></label>
+    <label>Frühstücke<select data-set="bfs">${opt(S.bfs,0,7)}</select></label>
+    <label>Desserts<select data-set="des">${opt(S.des,0,7)}</select></label>
+    <label>Personen<select data-set="persons">${opt(S.persons,1,6)}</select></label>
+  </div></details>`;
+  h+=`<section class="card"><b>Ich habe Lust auf …</b><small style="display:block">Gilt für die Rezeptauswahl. Nichts gewählt = alles anzeigen.</small>${chips('m')}${S.des?chips('d'):''}</section>`;
+  const filled=rids.length;
+  h+=`<div class="stats"><div class="stat"><small>Rest Budget</small><b style="color:${sh.total>S.budget?'var(--tom)':'inherit'}">CHF ${chf(S.budget-sh.total)}</b></div><div class="stat"><small>Protein Ø/Tag</small><b>${Math.round(p/7)} g</b></div><div class="stat"><small>kcal Ø/Tag</small><b>${Math.round(k/7)}</b></div></div>`;
+  if(sh.total>S.budget)h+=`<div class="warn">Der Plan liegt CHF ${chf(sh.total-S.budget)} über deinem Budget. Tausche ein Gericht oder wähle einen günstigeren Laden.</div>`;
+  if(!sl.length)return h+`<p class="empty">Stell in den Einstellungen ein, wie viele Mahlzeiten du planen willst.</p>`;
+  h+=`<small>${filled} von ${sl.length} Mahlzeiten gewählt. Tippe auf ein leeres Feld, um ein Rezept auszuwählen.</small>`;
+  for(let d=0;d<7;d++){const ds=sl.filter(s=>s.d===d);if(!ds.length)continue;
+    h+=`<div class="day"><h3>${DAYS[d]}</h3>${ds.map(s=>{const id=S.plan[s.key];if(!id)return`<div class="slot"><button class="empty-slot" data-act="pick" data-k="${s.key}"><span class="k">${s.k}</span><b>+ ${s.t==='d'?'Dessert':'Rezept'} wählen</b></button></div>`;const r=RG[id];
+      return`<div class="slot"><details><summary><span class="k">${s.k}</span><b>${r.n}</b><span class="m">${meta(r)}</span></summary>${body(r)}</details><div class="acts"><button data-act="pick" data-k="${s.key}">Ändern</button><button data-act="rm" data-k="${s.key}">Entfernen</button></div></div>`}).join('')}</div>`}
+  if(filled)h+=`<div class="row"><button data-act="clear">Plan leeren</button><button class="go" data-tab="list">Zur Einkaufsliste</button></div>`;
+  return h;
+}
+function pickSheet(key){
+  const s=slots().find(x=>x.key===key);if(!s)return;
+  const cur=S.plan[key],others=slots().filter(x=>x.key!==key&&S.plan[x.key]).map(x=>S.plan[x.key]);
+  const pool=R.filter(r=>r.t===s.t),list=pool.filter(fit).map(r=>{const tot=shop(others.concat(r.id)).total;return{r,tot,ok:tot<=S.budget}});
+  const so={fit:(a,b)=>(b.ok-a.ok)||(b.r.p-a.r.p),p:(a,b)=>b.r.p-a.r.p,c:(a,b)=>a.tot-b.tot,t:(a,b)=>a.r.min-b.r.min,k:(a,b)=>a.r.k-b.r.k}[S.ps]||((a,b)=>0);list.sort(so);
+  $('shT').textContent=`${DAYS[s.d]} · ${s.k}`;
+  $('shB').innerHTML=`${s.t==='f'?'':`<b style="font-size:15px">Ich habe Lust auf …</b>${chips(s.t,` data-k="${key}"`)}`}
+  <div class="seg">${[['fit','Passt ins Budget'],['p','Meiste Protein'],['c','Günstigste'],['k','Wenigste kcal'],['t','Schnellste']].map(([v,l])=>`<button class="chip" data-act="ps" data-v="${v}" data-k="${key}" aria-pressed="${S.ps===v}">${l}</button>`).join('')}</div>
+  <p style="margin:10px 0 6px"><small>${list.length} von ${pool.length} Rezepten${list.length<pool.length?' · <button class="lnk" data-act="likeclear" data-k="'+key+'">Filter zurücksetzen</button>':''}</small></p>
+  ${list.map(({r,tot,ok})=>`<button class="opt${r.id===cur?' cur':''}" data-act="choose" data-k="${key}" data-id="${r.id}"><b>${r.n}</b><span class="m">${meta(r)} · ${r.min} Min.</span><span>${tagline(r)}</span><span class="f ${ok?'ok':'no'}">${ok?'Passt ins Budget':'Über Budget'} · Woche dann CHF ${chf(tot)}${r.id===cur?' · aktuell gewählt':''}</span><small>${r.s}</small></button>`).join('')||'<p class="empty">Keine Rezepte für diese Auswahl. Wähle andere Filter.</p>'}`;
+  openSheet();
+}
+function slotSheet(id){
+  const r=RG[id],sl=slots().filter(s=>s.t===r.t);
+  $('shT').textContent=r.n+' einplanen';
+  $('shB').innerHTML=sl.length?sl.map(s=>{const c=S.plan[s.key];return`<button class="opt" data-act="put" data-k="${s.key}" data-id="${id}"><b>${DAYS[s.d]} · ${s.k}</b><span class="m">${c?'Ersetzt: '+RG[c].n:'Noch frei'}</span></button>`}).join(''):`<p class="empty">Keine ${r.t==='f'?'Frühstücke':r.t==='d'?'Desserts':'Hauptmahlzeiten'} geplant. Erhöhe die Anzahl im Tab Plan unter Einstellungen.</p>`;
+  openSheet();
+}
+let lastFocus=null;
+function openSheet(){if($('sheet').hidden)lastFocus=document.activeElement;$('sheet').hidden=false;document.body.style.overflow='hidden'}
+function closeSheet(){$('sheet').hidden=true;document.body.style.overflow='';if(lastFocus&&lastFocus.focus)try{lastFocus.focus()}catch(e){}}
+
+function vList(){
+  const sh=shop(active()),ord=order();let open=0;sh.items.forEach(x=>{if(!S.checked[x.g.id])open+=x.cost});
+  let h=`<div class="stats"><div class="stat"><small>Total</small><b>CHF ${chf(sh.total)}</b></div><div class="stat"><small>Noch offen</small><b>CHF ${chf(open)}</b></div><div class="stat"><small>Laden</small><b>${STORES[S.store][0]}</b></div></div>`;
+  if(!sh.items.length)return h+`<p class="empty">Hier erscheint automatisch alles, was du für deinen Wochenplan brauchst. Wähle zuerst Rezepte im Tab Plan.<br><br>Für eine Liste ohne Plan nutze den Tab Freie Liste.</p>`;
+  ord.forEach(c=>{const it=sh.items.filter(x=>x.g.c===c);if(!it.length)return;
+    h+=`<div class="grp"><h3>${CATS[c]}</h3>${it.map(x=>{const on=S.checked[x.g.id];return`<label class="it${on?' done':''}"><input type="checkbox" data-chk="${x.g.id}" ${on?'checked':''}><span class="nm">${x.packs}× ${x.g.n}<small>Packung ${amt(x.g.p,x.g.u)} · gebraucht ${amt(x.need,x.g.u)}${x.rest>0.01?' · Rest '+amt(x.rest,x.g.u):''}</small></span><span class="pr">${chf(x.cost)}</span></label>`}).join('')}</div>`});
+  if(sh.home.length)h+=`<p><small>Nicht auf der Liste, weil als «zuhause» markiert: ${sh.home.join(', ')}. Ändern im Tab Laden.</small></p>`;
+  h+=`<p><small>Preise sind geschätzte Richtwerte und im Tab Laden anpassbar.</small></p><div class="row"><button data-act="reset">Häkchen zurücksetzen</button><button data-act="copy">Liste kopieren</button></div>`;
+  return h;
+}
+function vFree(){
+  const ord=order(),quick=['mil','eie','bro','but','jog','apf','kar','tei','rei','qua','tom','zwi'];
+  let est=0;S.free.forEach(x=>{if(x.id&&!x.done)est+=price(x.id)*(parseFloat(x.q)>0&&parseFloat(x.q)<20&&!/[a-z]/i.test(x.q)?parseFloat(x.q):1)});
+  let h=`<section class="card"><h2 style="font-size:20px;margin-bottom:4px">Freie Einkaufsliste</h2><small>Ohne Wochenplan: einfach eintragen, was du brauchst. Wird nach deinem Laden sortiert.</small>
+  <form class="add" id="addf" style="margin-top:12px"><input class="inp" id="addi" list="dbn" placeholder="Artikel, z. B. Milch" autocomplete="off" enterkeyhint="done"><input class="inp" id="addq" placeholder="Menge" autocomplete="off"><button class="go" aria-label="Hinzufügen">+</button></form>
+  <div class="quick">${quick.map(id=>`<button class="chip" data-act="qa" data-id="${id}">+ ${IG[id].n.split(' /')[0]}</button>`).join('')}</div></section>`;
+  if(!S.free.length)return h+`<p class="empty">Noch leer. Tippe oben einen Artikel ein oder nutze die Schnellauswahl.</p>`;
+  const done=S.free.filter(x=>x.done).length;
+  h+=`<div class="stats"><div class="stat"><small>Artikel</small><b>${S.free.length}</b></div><div class="stat"><small>Erledigt</small><b>${done}</b></div><div class="stat"><small>Ca. offen</small><b>CHF ${chf(est)}</b></div></div>`;
+  ord.forEach(c=>{const it=S.free.map((x,i)=>({x,i})).filter(({x})=>(x.id&&IG[x.id]?IG[x.id].c:'etc')===c);if(!it.length)return;
+    h+=`<div class="grp"><h3>${CATS[c]}</h3>${it.map(({x,i})=>`<label class="it${x.done?' done':''}"><input type="checkbox" data-fchk="${i}" ${x.done?'checked':''}><span class="nm">${x.q?esc(x.q)+' ':''}${esc(x.n)}${x.id&&IG[x.id]?`<small>ca. CHF ${chf(price(x.id))} pro ${amt(IG[x.id].p,IG[x.id].u)}</small>`:''}</span><button class="x" data-act="fdel" data-i="${i}" aria-label="${esc(x.n)} entfernen">Entfernen</button></label>`).join('')}</div>`});
+  h+=`<div class="row"><button data-act="fdone">Erledigte löschen</button><button data-act="fcopy">Liste kopieren</button><button data-act="fall">Alles löschen</button></div>`;
+  return h;
+}
+function vRec(){
+  const cnt=t=>R.filter(r=>t==='all'||r.t===t).length;
+  return`<section class="card"><div class="ctl" style="margin-top:0"><label style="grid-column:1/-1">Suchen<input id="q" type="search" value="${esc(S.q)}" placeholder="Rezept oder Zutat, z. B. Poulet" enterkeyhint="search"></label></div>
+  <div class="seg">${[['all','Alle'],['m','Hauptgerichte'],['f','Frühstück'],['d','Desserts']].map(([v,l])=>`<button class="chip" data-act="rf" data-v="${v}" aria-pressed="${S.rf===v}">${l} (${cnt(v)})</button>`).join('')}</div>
+  ${S.rf==='f'?'':chips(S.rf==='d'?'d':'m')}
+  <div class="seg">${[['p','Meiste Protein'],['c','Günstigste'],['k','Wenigste kcal'],['t','Schnellste']].map(([v,l])=>`<button class="chip" data-act="rs" data-v="${v}" aria-pressed="${S.rs===v}">${l}</button>`).join('')}</div></section><div id="rlist">${recList()}</div>
+  <p><small>Alle Rezepte stammen von den kostenlosen Seiten Swissmilk, Fooby, little Fooby und Migusto. Mengen pro Portion umgerechnet, Zubereitung als Kurzfassung – das Originalrezept ist jeweils verlinkt. «berechnet» heisst: Die Quelle nennt keine Nährwerte, die App schätzt sie aus den Zutaten.</small></p>`;
+}
+function recList(){
+  const q=S.q.trim().toLowerCase();
+  let l=R.filter(r=>(S.rf==='all'||r.t===S.rf)&&fit(r)&&(!q||r.n.toLowerCase().includes(q)||r.ing.some(x=>x[0].toLowerCase().includes(q))));
+  const key={p:r=>-r.p,c:r=>cost(r),k:r=>r.k,t:r=>r.min}[S.rs];l.sort((a,b)=>key(a)-key(b));
+  if(!l.length)return`<p class="empty">Kein Rezept gefunden.</p>`;
+  return`<p style="margin:0 0 8px"><small>${l.length} Rezepte</small></p>`+l.map(r=>`<div class="rec"><details><summary><b>${r.n}</b><span class="m">${meta(r)}</span><span><span class="tag">${TYPE[r.t]}</span>${tagline(r)}<span class="tag">${r.min} Min.</span><span class="tag">${r.s}</span></span></summary>${body(r)}</details><div class="acts"><button class="go" data-act="plan" data-id="${r.id}">In Plan einsetzen</button></div></div>`).join('');
+}
+function vShop(){
+  const ord=order();
+  return`<section class="card"><h2 style="font-size:20px">Dein Laden</h2><div class="seg">${Object.entries(STORES).map(([k,v])=>`<button class="chip" data-act="store" data-v="${k}" aria-pressed="${S.store===k}">${v[0]}</button>`).join('')}</div>
+  <h3 style="margin:18px 0 4px;font-size:17px">Reihenfolge im Laden</h3><small>Beide Einkaufslisten sortieren sich danach – passend zu deinem Weg durch ${STORES[S.store][0]}.</small>
+  ${ord.map((c,i)=>`<div class="ord"><span>${CATS[c]}</span><button data-act="up" data-i="${i}" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button data-act="dn" data-i="${i}" aria-label="Nach unten" ${i<ord.length-1?'':'disabled'}>↓</button></div>`).join('')}</section>
+  <section class="card"><h2 style="font-size:20px">Preise &amp; Vorrat</h2><p style="margin:6px 0"><small>Preise sind geschätzte Richtwerte (Dez. 2026) pro Packung. Passe sie an deinen ${STORES[S.store][0]} an. Häkchen = hast du zuhause, kommt nicht auf die Liste.</small></p>
+  <div class="pl" style="border:0"><small>Artikel · Packung</small><small style="text-align:right">CHF</small><small style="text-align:center">Da</small></div>
+  ${ord.map(c=>{const it=I.filter(g=>g.c===c);return it.length?`<h3 style="font-size:15px;margin:14px 0 2px;color:var(--grn)">${CATS[c]}</h3>`+it.map(g=>`<div class="pl"><span>${g.n}<small>${amt(g.p,g.u)}</small></span><input type="number" min="0" step="0.05" inputmode="decimal" data-price="${g.id}" value="${chf(price(g.id))}" aria-label="Preis ${g.n}"><input type="checkbox" data-pan="${g.id}" ${S.pantry[g.id]?'checked':''} aria-label="${g.n} zuhause"></div>`).join(''):''}).join('')}
+  <div class="row"><button data-act="rprice">Preise für ${STORES[S.store][0]} zurücksetzen</button></div></section>`;
+}
+function render(){head();$('view').innerHTML={plan:vPlan,list:vList,rec:vRec,free:vFree,shop:vShop}[S.tab]()}
+async function copy(txt){try{await navigator.clipboard.writeText(txt);toast('Liste kopiert')}catch(e){toast('Kopieren nicht möglich')}}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
+  if(t.dataset.tab){closeSheet();S.tab=t.dataset.tab;save();render();scrollTo(0,0);return}
+  const a=t.dataset.act,i=+t.dataset.i,v=t.dataset.v,k=t.dataset.k;
+  if(a==='close')closeSheet();
+  else if(a==='pick')pickSheet(k);
+  else if(a==='ps'){S.ps=v;save();pickSheet(k)}
+  else if(a==='like'){S.like=S.like.includes(v)?S.like.filter(x=>x!==v):S.like.concat(v);save();if(k)pickSheet(k);else render()}
+  else if(a==='likeclear'){S.like=[];save();render();pickSheet(k)}
+  else if(a==='choose'){S.plan[k]=t.dataset.id;save();closeSheet();render();toast(RG[t.dataset.id].n+' gewählt')}
+  else if(a==='rm'){delete S.plan[k];save();render()}
+  else if(a==='clear'){S.plan={};S.checked={};save();render();toast('Plan geleert')}
+  else if(a==='plan')slotSheet(t.dataset.id);
+  else if(a==='put'){const s=slots().find(x=>x.key===k);S.plan[k]=t.dataset.id;save();closeSheet();render();toast(RG[t.dataset.id].n+' am '+DAYS[s.d]+' eingeplant')}
+  else if(a==='rf'||a==='rs'){S[a]=v;save();render()}
+  else if(a==='store'){S.store=v;save();render();toast('Laden: '+STORES[v][0])}
+  else if(a==='up'||a==='dn'){const o=order().slice(),j=a==='up'?i-1:i+1;[o[i],o[j]]=[o[j],o[i]];S.order[S.store]=o;save();render()}
+  else if(a==='rprice'){for(const id in S.prices)delete S.prices[id][S.store];save();render();toast('Preise zurückgesetzt')}
+  else if(a==='reset'){S.checked={};save();render()}
+  else if(a==='copy'){const sh=shop(active());copy(order().flatMap(c=>{const it=sh.items.filter(x=>x.g.c===c&&!S.checked[x.g.id]);return it.length?[CATS[c],...it.map(x=>`- ${x.packs}× ${x.g.n} (${amt(x.g.p,x.g.u)})`),'']:[]}).join('\n'))}
+  else if(a==='qa'){S.free.push({n:IG[t.dataset.id].n.split(' /')[0],q:'',id:t.dataset.id,done:false});save();render();toast(IG[t.dataset.id].n.split(' /')[0]+' hinzugefügt')}
+  else if(a==='fdel'){e.preventDefault();S.free.splice(i,1);save();render()}
+  else if(a==='fdone'){S.free=S.free.filter(x=>!x.done);save();render()}
+  else if(a==='fall'){if(t.dataset.sure){S.free=[];save();render()}else{t.dataset.sure=1;t.textContent='Wirklich alles löschen?'}}
+  else if(a==='fcopy'){copy(order().flatMap(c=>{const it=S.free.filter(x=>!x.done&&(x.id&&IG[x.id]?IG[x.id].c:'etc')===c);return it.length?[CATS[c],...it.map(x=>'- '+(x.q?x.q+' ':'')+x.n),'']:[]}).join('\n'))}
+});
+document.addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.set){const k=d.set;if(k==='store')S.store=t.value;else S[k]=Math.max(k==='persons'?1:0,parseFloat(t.value)||0);save();render();return}
+  if(d.chk){S.checked[d.chk]=t.checked;save();render();return}
+  if(d.fchk!=null){S.free[+d.fchk].done=t.checked;save();render();return}
+  if(d.price){const v=parseFloat(t.value);if(v>=0){(S.prices[d.price]=S.prices[d.price]||{})[S.store]=v;save();head()}return}
+  if(d.pan){S.pantry[d.pan]=t.checked;save();head()}
+});
+document.addEventListener('toggle',e=>{if(e.target.id==='setc'){S.set=e.target.open;save()}},true);
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('rlist').innerHTML=recList()}});
+document.addEventListener('submit',e=>{if(e.target.id!=='addf')return;e.preventDefault();const n=$('addi').value.trim();if(!n)return;const m=I.find(g=>g.n.toLowerCase()===n.toLowerCase()||g.n.split(' /')[0].toLowerCase()===n.toLowerCase());S.free.push({n,q:$('addq').value.trim(),id:m?m.id:null,done:false});save();render();$('addi').focus()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeSheet()});
+$('dbn').innerHTML=I.map(g=>`<option value="${g.n.split(' /')[0]}">`).join('');
+render();
+}
+</script>
+</body>
+</html>
