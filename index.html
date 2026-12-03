@@ -499,8 +499,10 @@ function q4(v){if(v<0.24)return'etwas';let w=Math.floor(v+1e-9),q=Math.round((v-
 const disp=(a,u)=>!a?'':u==='g'||u==='ml'?(a>=1000?(Math.round(a/100)/10)+(u==='g'?' kg':' l'):(a<20?Math.round(a):Math.round(a/5)*5)+' '+u):q4(a)+(u?' '+u:'');
 const cost=r=>r.ing.reduce((s,l)=>{const id=l[3];if(!id||S.pantry[id])return s;return s+(l[4]??l[1])/IG[id].p*price(id)},0);
 function order(){const all=Object.keys(CATS),o=S.order[S.store];return o&&o.length===all.length?o:all}
-const KO={'Frühstück':0,'Mittag':1,'Abend':2,'Hauptmahlzeit':2,'Dessert':3};
-function slots(){const a=[];for(let d=0;d<7;d++){if(d<S.bfs)a.push({key:d+'-f',d,k:'Frühstück',t:'f'});if(S.mains>7&&d<S.mains-7)a.push({key:d+'-m',d,k:'Mittag',t:'m'});if(d<S.mains)a.push({key:d+'-a',d,k:S.mains>7?'Abend':'Hauptmahlzeit',t:'m'});if(d<S.des)a.push({key:d+'-d',d,k:'Dessert',t:'d'})}return a}
+const MEALS=[['f','Frühstück','f'],['m','Mittag','m'],['a','Abend','m'],['d','Dessert','d']];
+if(!S.on){S.on={};for(let d=0;d<7;d++){if(d<S.bfs)S.on[d+'-f']=1;if(S.mains>7&&d<S.mains-7)S.on[d+'-m']=1;if(d<S.mains)S.on[d+'-a']=1;if(d<(S.des||0))S.on[d+'-d']=1}}
+function slots(){const a=[];for(let d=0;d<7;d++)MEALS.forEach(([c,k,t])=>{if(S.on[d+'-'+c])a.push({key:d+'-'+c,d,k,t})});return a}
+const cntT=t=>slots().filter(s=>s.t===t).length;
 const active=()=>slots().filter(s=>S.plan[s.key]).map(s=>S.plan[s.key]);
 function shop(rids){const need={};rids.forEach(id=>RG[id].ing.forEach(l=>{const g=l[3];if(g)need[g]=(need[g]||0)+(l[4]??l[1])*S.persons}));const items=[],home=[];let total=0;for(const id in need){const g=IG[id];if(S.pantry[id]){home.push(g.n);continue}const packs=Math.max(1,Math.ceil(need[id]/g.p-1e-9)),c=packs*price(id);total+=c;items.push({g,need:need[id],packs,cost:c,rest:packs*g.p-need[id]})}return{items,total,home}}
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
@@ -520,20 +522,22 @@ function head(){const sh=shop(active()),over=sh.total>S.budget;
 function vPlan(){
   const sl=slots(),rids=active(),sh=shop(rids);let k=0,p=0;rids.forEach(id=>{k+=RG[id].k;p+=RG[id].p});
   const opt=(n,a,b)=>Array.from({length:b-a+1},(_,i)=>`<option ${i+a===n?'selected':''}>${i+a}</option>`).join('');
-  let h=`<details class="card" ${S.set?'open':''} id="setc"><summary>Einstellungen <span>${S.mains} Hauptm. · ${S.bfs} Frühst. · ${S.des} Dess. · ${S.persons} Pers.</span></summary><div class="ctl">
+  let h=`<details class="card" ${S.set?'open':''} id="setc"><summary>Einstellungen <span>${cntT('m')} Hauptm. · ${cntT('f')} Frühst. · ${cntT('d')} Dess. · ${S.persons} Pers.</span></summary><div class="ctl">
     <label>Wochenbudget CHF<input type="number" min="5" step="5" data-set="budget" value="${S.budget}" inputmode="decimal"></label>
     <label>Laden<select data-set="store">${Object.entries(STORES).map(([k,v])=>`<option value="${k}" ${k===S.store?'selected':''}>${v[0]}</option>`).join('')}</select></label>
-    <label>Hauptmahlzeiten<select data-set="mains">${opt(S.mains,0,14)}</select></label>
-    <label>Frühstücke<select data-set="bfs">${opt(S.bfs,0,7)}</select></label>
-    <label>Desserts<select data-set="des">${opt(S.des,0,7)}</select></label>
     <label>Personen<select data-set="persons">${opt(S.persons,1,6)}</select></label>
-  </div></details>`;
-  h+=`<section class="card"><b>Ich habe Lust auf …</b><small style="display:block">Gilt für die Rezeptauswahl. Nichts gewählt = alles anzeigen.</small>${chips('m')}${S.des?chips('d'):''}</section>`;
+  </div>
+  <b style="display:block;margin-top:16px">Welche Mahlzeiten planst du?</b><small>Tippe die Felder an, z. B. Mittag nur am Wochenende.</small>
+  <div class="grid" role="group" aria-label="Mahlzeiten pro Tag"><span></span>${DAYS.map(d=>`<span class="gh">${d.slice(0,2)}</span>`).join('')}
+  ${MEALS.map(([c,k])=>`<span class="gl">${k}</span>`+DAYS.map((dn,d)=>`<button class="gc" data-act="cell" data-k="${d}-${c}" aria-pressed="${!!S.on[d+'-'+c]}" aria-label="${k} ${dn}">${S.on[d+'-'+c]?'✓':''}</button>`).join('')).join('')}</div>
+  <div class="seg"><button class="chip" data-act="preset" data-v="a">Jeden Abend</button><button class="chip" data-act="preset" data-v="ma">Mittag & Abend</button><button class="chip" data-act="preset" data-v="we">Abends + Wochenende mittags</button><button class="chip" data-act="preset" data-v="0">Alle leeren</button></div>
+  </details>`;
+  h+=`<section class="card"><b>Ich habe Lust auf …</b><small style="display:block">Gilt für die Rezeptauswahl. Nichts gewählt = alles anzeigen.</small>${chips('m')}${cntT('d')?chips('d'):''}</section>`;
   const filled=rids.length;
   if(filled||S.free.length)h+=`<button class="newwk" data-act="newweek">Neue Woche starten</button>`;
   h+=`<div class="stats"><div class="stat"><small>Rest Budget</small><b style="color:${sh.total>S.budget?'var(--tom)':'inherit'}">CHF ${chf(S.budget-sh.total)}</b></div><div class="stat"><small>Protein Ø/Tag</small><b>${Math.round(p/7)} g</b></div><div class="stat"><small>kcal Ø/Tag</small><b>${Math.round(k/7)}</b></div></div>`;
   if(sh.total>S.budget)h+=`<div class="warn">Der Plan liegt CHF ${chf(sh.total-S.budget)} über deinem Budget. Tausche ein Gericht oder wähle einen günstigeren Laden.</div>`;
-  if(!sl.length)return h+`<p class="empty">Stell in den Einstellungen ein, wie viele Mahlzeiten du planen willst.</p>`;
+  if(!sl.length)return h+`<p class="empty">Wähle in den Einstellungen, an welchen Tagen du welche Mahlzeiten planen willst.</p>`;
   h+=`<small>${filled} von ${sl.length} Mahlzeiten gewählt. Tippe auf ein leeres Feld, um ein Rezept auszuwählen.</small>`;
   for(let d=0;d<7;d++){const ds=sl.filter(s=>s.d===d);if(!ds.length)continue;
     h+=`<div class="day"><h3>${DAYS[d]}</h3>${ds.map(s=>{const id=S.plan[s.key];if(!id)return`<div class="slot"><button class="empty-slot" data-act="pick" data-k="${s.key}"><span class="k">${s.k}</span><b>+ ${s.t==='d'?'Dessert':'Rezept'} wählen</b></button></div>`;const r=RG[id];
@@ -556,7 +560,7 @@ function pickSheet(key){
 function slotSheet(id){
   const r=RG[id],sl=slots().filter(s=>s.t===r.t);
   $('shT').textContent=r.n+' einplanen';
-  $('shB').innerHTML=sl.length?sl.map(s=>{const c=S.plan[s.key];return`<button class="opt" data-act="put" data-k="${s.key}" data-id="${id}"><b>${DAYS[s.d]} · ${s.k}</b><span class="m">${c?'Ersetzt: '+RG[c].n:'Noch frei'}</span></button>`}).join(''):`<p class="empty">Keine ${r.t==='f'?'Frühstücke':r.t==='d'?'Desserts':'Hauptmahlzeiten'} geplant. Erhöhe die Anzahl im Tab Plan unter Einstellungen.</p>`;
+  $('shB').innerHTML=sl.length?sl.map(s=>{const c=S.plan[s.key];return`<button class="opt" data-act="put" data-k="${s.key}" data-id="${id}"><b>${DAYS[s.d]} · ${s.k}</b><span class="m">${c?'Ersetzt: '+RG[c].n:'Noch frei'}</span></button>`}).join(''):`<p class="empty">Keine ${r.t==='f'?'Frühstücke':r.t==='d'?'Desserts':'Hauptmahlzeiten'} geplant. Aktiviere sie im Tab Plan unter Einstellungen.</p>`;
   openSheet();
 }
 let lastFocus=null;
@@ -626,6 +630,8 @@ document.addEventListener('click',e=>{
   else if(a==='likeclear'){S.like=[];save();render();pickSheet(k)}
   else if(a==='choose'){S.plan[k]=t.dataset.id;save();closeSheet();render();toast(RG[t.dataset.id].n+' gewählt')}
   else if(a==='rm'){delete S.plan[k];save();render()}
+  else if(a==='cell'){if(S.on[k])delete S.on[k];else S.on[k]=1;save();render()}
+  else if(a==='preset'){const keep=Object.keys(S.on).filter(x=>/-(f|d)$/.test(x));const on={};if(v!=='0')keep.forEach(x=>on[x]=1);for(let d=0;d<7;d++){if(v==='a'||v==='ma'||v==='we')on[d+'-a']=1;if(v==='ma'||(v==='we'&&d>4))on[d+'-m']=1}if(v==='0'){}S.on=on;save();render()}
   else if(a==='newweek'){$('shT').textContent='Neue Woche starten';$('shB').innerHTML=`<p style="margin-top:0">Was soll gelöscht werden? Budget, Laden, Preise und Vorrat bleiben gespeichert.</p><button class="opt" data-act="nw1"><b>Wochenplan &amp; Einkaufsliste</b><span class="m">Alle gewählten Rezepte und Häkchen. Die freie Liste bleibt.</span></button><button class="opt" data-act="nw2"><b>Alles inkl. freier Liste</b><span class="m">Wochenplan, Einkaufsliste und freie Liste werden geleert.</span></button><button class="opt" data-act="close"><b>Abbrechen</b></button>`;openSheet()}
   else if(a==='nw1'||a==='nw2'){S.plan={};S.checked={};if(a==='nw2')S.free=[];S.tab='plan';save();closeSheet();render();scrollTo(0,0);toast('Neue Woche – viel Spass beim Planen!')}
   else if(a==='clear'){S.plan={};S.checked={};save();render();toast('Plan geleert')}
